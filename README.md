@@ -1,0 +1,142 @@
+# Control de Stock
+
+Aplicación web full-stack para administrar productos, registrar ventas, reponer mercadería y consultar productos con stock bajo.
+
+Trabajo integrador académico desarrollado de forma incremental con asistencia de Claude Code.
+
+## Funcionalidades
+
+| HU | Funcionalidad | Estado |
+|---|---|---|
+| HU01 | Registrar un producto | Pendiente |
+| HU02 | Consultar productos | Pendiente |
+| HU03 | Registrar una venta | Pendiente |
+| HU04 | Reponer stock | Pendiente |
+| HU05 | Consultar productos con stock bajo | Pendiente |
+
+## Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | React 19 + Vite |
+| Backend | Node.js + Express 5 |
+| Base de datos | MongoDB Atlas + Mongoose |
+| Pruebas backend | Jest + Supertest + mongodb-memory-server |
+| Pruebas frontend | Vitest + Testing Library |
+| Calidad de código (frontend) | ESLint |
+
+## Requisitos
+
+- Node.js 20 o superior (desarrollado con Node 22)
+- npm
+- Una cuenta de MongoDB Atlas (solo para ejecutar la aplicación; las pruebas no la necesitan)
+
+## Estructura del proyecto
+
+```
+ControlStock/
+├── backend/
+│   ├── src/
+│   │   ├── config/         # Conexión a la base de datos
+│   │   ├── controllers/    # Reciben la petición y arman la respuesta
+│   │   ├── middlewares/    # Manejo centralizado de errores
+│   │   ├── models/         # Esquemas de Mongoose
+│   │   ├── routes/         # Definición de endpoints
+│   │   ├── services/       # Lógica de negocio
+│   │   ├── utils/          # Utilidades (AppError)
+│   │   ├── validations/    # Validación de datos recibidos
+│   │   ├── app.js          # Configuración de Express
+│   │   └── server.js       # Punto de entrada: conecta a la BD y levanta el servidor
+│   ├── tests/
+│   │   ├── integration/    # Pruebas de integración de endpoints
+│   │   └── setup.js        # Base MongoDB en memoria para las pruebas
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── components/     # Componentes de cada funcionalidad
+│   │   ├── services/       # Llamadas HTTP a la API
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   └── .env.example
+├── docs/
+│   ├── api.md              # Documentación de la API
+│   ├── prompts.md          # Registro de prompts usados con Claude Code
+│   └── reflexion.md        # Reflexión sobre el uso de IA
+├── CLAUDE.md               # Instrucciones y decisiones del proyecto para Claude Code
+└── README.md
+```
+
+## Configuración
+
+### 1. Instalar dependencias
+
+```bash
+cd backend
+npm install
+
+cd ../frontend
+npm install
+```
+
+### 2. Configurar MongoDB Atlas
+
+1. Crear un cluster gratuito (M0) en MongoDB Atlas.
+2. En **Database Access**, crear un usuario con contraseña.
+3. En **Network Access**, autorizar la IP propia.
+4. Copiar la cadena de conexión (*connection string*).
+
+### 3. Variables de entorno
+
+En `backend/`, copiar `.env.example` como `.env` y completar `MONGODB_URI`:
+
+```
+PORT=3000
+MONGODB_URI=mongodb+srv://<usuario>:<contraseña>@<cluster>.mongodb.net/<baseDeDatos>
+CLIENT_URL=http://localhost:5173
+```
+
+El archivo `.env` está excluido del repositorio mediante `.gitignore`.
+
+En `frontend/` el `.env` es opcional: por defecto la API se busca en `http://localhost:3000/api`.
+
+## Ejecución
+
+```bash
+# Backend (con reinicio automático)
+cd backend
+npm run dev
+
+# Frontend (en otra terminal)
+cd frontend
+npm run dev
+```
+
+- Frontend: http://localhost:5173
+- API: http://localhost:3000/api
+
+## Pruebas
+
+```bash
+# Pruebas de integración del backend (usan una base en memoria, no Atlas)
+cd backend
+npm test
+
+# Pruebas de componentes del frontend
+cd frontend
+npm test
+```
+
+La primera ejecución de las pruebas del backend descarga un binario de MongoDB (~100 MB) que queda en caché.
+
+## Análisis de código
+
+```bash
+cd frontend
+npm run lint
+```
+
+## Documentación
+
+- [Documentación de la API](docs/api.md)
+- [Registro de prompts](docs/prompts.md)
+- [Reflexión](docs/reflexion.md)
