@@ -166,3 +166,43 @@ Registro de los prompts utilizados con Claude Code, las propuestas recibidas, la
 **Correcciones durante el proceso:**
 - El primer intento de verificación de fallas dio resultados inválidos porque PowerShell 5.1 leyó los archivos sin UTF-8 y corrompió los acentos. Se repitió con un script de Node que respeta UTF-8.
 - Se eliminó un `className` duplicado en el campo nombre y se corrigió un comentario del CSS que no coincidía con el diseño (tres columnas, no dos).
+
+---
+
+## Prompt 8: HU02, Consultar productos (backend y frontend)
+
+**Etapa:** 2, HU02
+
+**Prompt (resumen):** Implementar `GET /api/productos` (200 con array, vacío si no hay productos, errores mediante el middleware existente) y una sección "Listado de productos" que muestre nombre, precio, stock y stock mínimo desde la API, con estados de carga, vacío y error. El listado debe actualizarse después de registrar un producto, sin duplicarlo. Pruebas de integración y de componentes. Reutilizar lo hecho en HU01 sin romperlo.
+
+**Implementación (backend):**
+- `listarProductos()` en el servicio: `Product.find()` con orden alfabético por nombre (`collation es`).
+- `listar` en el controlador (200) y `router.get('/')` en las rutas. Sin try/catch: los errores llegan al `errorHandler` (500).
+- 6 pruebas de integración: colección vacía, con productos, `_id` presente y sin `__v`, orden alfabético con mayúsculas y acentos, productos creados por POST, y error 500 simulado sin exponer detalles internos.
+
+**Implementación (frontend):**
+- `obtenerProductos()` en `api.js`, que reutiliza `request()` y `ApiError` de HU01.
+- `hooks/useProductos.js`: hook que carga el listado y expone `productos`, `cargando`, `error` y `recargar`.
+- `components/ProductList.jsx` + `.css`: componente de presentación con 4 estados (cargando, error, vacío y tabla), contador de productos y tabla que en pantallas angostas se muestra como tarjetas apiladas.
+- `utils/formato.js`: `formatearPrecio()` con formato de moneda argentino (`$ 1.500,50`).
+- `ProductForm`: nueva prop opcional `onProductoCreado`, llamada solo ante un registro exitoso.
+- `App.jsx`: usa `useProductos` y conecta `ProductForm` (`onProductoCreado={recargar}`) con `ProductList`.
+
+**Decisiones tomadas:**
+- **Orden alfabético:** MongoDB no garantiza ningún orden si no se indica; un orden explícito hace que la respuesta sea predecible y fácil de consultar.
+- **Recargar en lugar de agregar localmente:** después de registrar, se vuelve a pedir el listado completo y se reemplaza. Así no hay duplicados (aunque se recargue varias veces) y se muestra siempre lo que realmente hay en la base.
+- **El estado "cargando" solo se muestra en la primera carga:** en las recargas posteriores se mantiene visible el listado actual hasta que llega el nuevo, para evitar parpadeos.
+- **Componente de presentación + hook:** `ProductList` no pide datos, los recibe por props. Esto permite probar cada estado sin simular la API, y que App comparta el listado con el formulario.
+- `formatearPrecio` se ubicó en `utils/` y no en el componente porque la regla `react-refresh` de ESLint advierte cuando un archivo de componente exporta otras funciones.
+- No se agregaron botones de "reintentar" ni resaltado de stock bajo (este último corresponde a HU05).
+
+**Verificación:**
+- Backend: 35 de 35 pruebas (29 de HU01 + 6 de HU02).
+- Frontend: 42 de 42 pruebas (App 5, ProductForm 20, ProductList 9, api 8), sin advertencias `act(...)` de React.
+- Verificación de que las pruebas detectan errores: 5 fallas introducidas a propósito (sin orden en el backend, no recargar tras registrar, acumular en lugar de reemplazar, no mostrar el estado vacío, ignorar errores de la API). Todas fueron detectadas y los archivos se restauraron idénticos.
+- Prueba HTTP real: `GET` vacío → `200 []`; con 3 productos → orden `azúcar, Café, Yerba`, sin `__v`, con CORS para `localhost:5173`.
+- `npm run lint`, `npm run build` y `node --check` (backend): sin errores.
+
+**Observaciones:**
+- Se detectó que `backend/.env.example` (versionado) contiene `MONGODB_URI=mongodb+srv:` en lugar del valor vacío original. No contiene credenciales y se revisó el historial de Git: ningún commit incluye una URI con usuario o contraseña. Se dejó sin modificar a la espera de la decisión de la autora.
+- **Corrección posterior:** a pedido de la autora, se corrigió `backend/.env.example` dejando `MONGODB_URI=` vacío como marcador de posición (se conservaron `PORT=3000` y `CLIENT_URL=http://localhost:5173`). Se verificó que el `.env` real sigue ignorado por Git, que nunca fue versionado y que no hay credenciales en el repositorio ni en su historial.

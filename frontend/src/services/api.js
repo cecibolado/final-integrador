@@ -62,3 +62,11 @@ export function crearProducto(producto) {
     body: JSON.stringify(producto),
   });
 }
+
+/**
+ * HU02: obtiene todos los productos.
+ * @returns {Promise<object[]>} array de productos (vacío si no hay ninguno)
+ */
+export function obtenerProductos() {
+  return request('/productos');
+}

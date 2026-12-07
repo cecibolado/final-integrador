@@ -1,16 +1,23 @@
 const { Router } = require('express');
 const productController = require('../controllers/product.controller');
 const { validarProducto } = require('../validations/product.validation');
+const { validarIdProducto, validarCantidad } = require('../validations/stock.validation');
 
 const router = Router();
 
 /**
  * Las rutas son relativas a /api/productos (definido en app.js).
  *
- * Cada petición pasa por las funciones en orden:
- *   1. validarProducto -> si hay errores, responde 400 y se detiene.
- *   2. productController.crear -> guarda y responde 201.
+ * Cada petición pasa por las funciones en orden.
  */
+
+// HU01: validarProducto (400 si hay errores) -> crear (201)
 router.post('/', validarProducto, productController.crear);
+
+// HU02: listar (200). No recibe datos del cliente, por eso no necesita validación.
+router.get('/', productController.listar);
+
+// HU03: validarIdProducto (400) -> validarCantidad (400) -> vender (200, 404 o 409)
+router.post('/:id/venta', validarIdProducto, validarCantidad, productController.vender);
 
 module.exports = router;

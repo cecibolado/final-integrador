@@ -39,7 +39,7 @@ El campo interno `__v` (control de versiones de Mongoose) se guarda en la base d
 | HU | Método | Ruta | Estado |
 |---|---|---|---|
 | HU01 | POST | `/api/productos` | Implementado |
-| HU02 | GET | `/api/productos` | Pendiente |
+| HU02 | GET | `/api/productos` | Implementado |
 | HU03 | POST | `/api/productos/:id/venta` | Pendiente |
 | HU04 | POST | `/api/productos/:id/reposicion` | Pendiente |
 | HU05 | GET | `/api/productos/stock-bajo` | Pendiente |
@@ -104,4 +104,49 @@ Ejemplo:
 
 ```json
 { "error": "El precio debe ser un número mayor que cero. El stock debe ser un número entero mayor o igual a cero" }
+```
+
+---
+
+### GET `/api/productos`: Consultar productos (HU02)
+
+Devuelve todos los productos registrados.
+
+**Body:** no recibe.
+
+**Orden:** alfabético por `nombre`, según las reglas del español: no distingue mayúsculas ni acentos (`azúcar`, `Café`, `Yerba`).
+
+**Respuesta exitosa: `200 OK`**
+
+```json
+[
+  {
+    "_id": "6b15f65b1e3b68c578865a8e",
+    "nombre": "Azúcar",
+    "precio": 900.5,
+    "stock": 0,
+    "stockMinimo": 5
+  },
+  {
+    "_id": "6b15f65b1e3b68c578865a8d",
+    "nombre": "Yerba",
+    "precio": 1500,
+    "stock": 10,
+    "stockMinimo": 3
+  }
+]
+```
+
+Si no hay productos, responde `200` con un array vacío:
+
+```json
+[]
+```
+
+**Errores: `500 Internal Server Error`**
+
+Si ocurre un problema con la base de datos, el detalle interno no se expone al cliente:
+
+```json
+{ "error": "Error interno del servidor" }
 ```

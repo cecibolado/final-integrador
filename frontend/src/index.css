@@ -75,6 +75,12 @@ h2 {
   }
 }
 
+/* Separación vertical entre las secciones principales */
+.app-contenido {
+  display: grid;
+  gap: 1.5rem;
+}
+
 /* ---------- Tarjeta ---------- */
 
 .tarjeta {

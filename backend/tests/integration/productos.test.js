@@ -4,7 +4,9 @@ const app = require('../../src/app');
 const Product = require('../../src/models/Product');
 
 /**
- * Pruebas de integración de HU01: Registrar un producto.
+ * Pruebas de integración de /api/productos:
+ *   - HU01: Registrar un producto (POST)
+ *   - HU02: Consultar productos (GET)
  *
  * Cada prueba envía una petición HTTP real a la app Express (con Supertest)
  * y verifica la respuesta y el estado de la base de datos.
@@ -165,5 +167,85 @@ describe('POST /api/productos (HU01: Registrar un producto)', () => {
 
       expect(await Product.countDocuments()).toBe(0);
     });
+  });
+});
+
+describe('GET /api/productos (HU02: Consultar productos)', () => {
+  const listar = () => request(app).get('/api/productos');
+
+  // Cada prueba debe dejar restaurado lo que simula (ver prueba de error 500)
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('responde 200 con un array vacío cuando no hay productos', async () => {
+    const res = await listar();
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('responde 200 con todos los productos guardados y sus cuatro campos', async () => {
+    await Product.create([
+      { nombre: 'Yerba', precio: 1500, stock: 10, stockMinimo: 3 },
+      { nombre: 'Azúcar', precio: 900.5, stock: 0, stockMinimo: 5 },
+    ]);
+
+    const res = await listar();
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body).toHaveLength(2);
+    expect(res.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ nombre: 'Yerba', precio: 1500, stock: 10, stockMinimo: 3 }),
+        expect.objectContaining({ nombre: 'Azúcar', precio: 900.5, stock: 0, stockMinimo: 5 }),
+      ])
+    );
+  });
+
+  it('incluye el _id de cada producto y no expone el campo __v', async () => {
+    await Product.create(productoValido);
+
+    const res = await listar();
+
+    expect(res.body[0]._id).toEqual(expect.any(String));
+    expect(res.body[0]).not.toHaveProperty('__v');
+  });
+
+  it('devuelve los productos ordenados alfabéticamente, sin distinguir mayúsculas ni acentos', async () => {
+    await Product.create([
+      { ...productoValido, nombre: 'yerba' },
+      { ...productoValido, nombre: 'Café' },
+      { ...productoValido, nombre: 'Árnica' },
+      { ...productoValido, nombre: 'azúcar' },
+    ]);
+
+    const res = await listar();
+
+    expect(res.body.map((p) => p.nombre)).toEqual(['Árnica', 'azúcar', 'Café', 'yerba']);
+  });
+
+  it('incluye los productos registrados mediante POST /api/productos', async () => {
+    await registrar(productoValido);
+    await registrar({ ...productoValido, nombre: 'Café' });
+
+    const res = await listar();
+
+    expect(res.body.map((p) => p.nombre)).toEqual(['Café', 'Yerba']);
+  });
+
+  it('responde 500 con un mensaje genérico si falla la base de datos', async () => {
+    // Se simula una falla del servicio (por ejemplo, base de datos caída)
+    const productService = require('../../src/services/product.service');
+    jest.spyOn(productService, 'listarProductos').mockRejectedValue(new Error('Conexión perdida'));
+    // El errorHandler registra el error en consola; se silencia para no ensuciar la salida
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    const res = await listar();
+
+    expect(res.status).toBe(500);
+    // No se exponen detalles internos ("Conexión perdida") al cliente
+    expect(res.body).toEqual({ error: 'Error interno del servidor' });
   });
 });

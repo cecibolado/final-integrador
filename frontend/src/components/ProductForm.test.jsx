@@ -159,6 +159,34 @@ describe('ProductForm (HU01: Registrar un producto)', () => {
       expect(campo.stockMinimo()).toHaveValue(null);
     });
 
+    it('avisa al componente padre con el producto creado (onProductoCreado)', async () => {
+      const creado = { _id: '1', nombre: 'Yerba', precio: 1500, stock: 10, stockMinimo: 3 };
+      crearProducto.mockResolvedValue(creado);
+      const onProductoCreado = vi.fn();
+      const user = userEvent.setup();
+      render(<ProductForm onProductoCreado={onProductoCreado} />);
+      await completar(user);
+
+      await user.click(botonRegistrar());
+
+      await screen.findByRole('status');
+      expect(onProductoCreado).toHaveBeenCalledTimes(1);
+      expect(onProductoCreado).toHaveBeenCalledWith(creado);
+    });
+
+    it('no avisa al componente padre si el registro falla', async () => {
+      crearProducto.mockRejectedValue(new ApiError(MENSAJE_SIN_CONEXION, 0));
+      const onProductoCreado = vi.fn();
+      const user = userEvent.setup();
+      render(<ProductForm onProductoCreado={onProductoCreado} />);
+      await completar(user);
+
+      await user.click(botonRegistrar());
+
+      await screen.findByRole('alert');
+      expect(onProductoCreado).not.toHaveBeenCalled();
+    });
+
     it('deshabilita el botón mientras se procesa y evita envíos duplicados', async () => {
       // Promesa que no se resuelve hasta que la prueba lo indique
       let resolver;

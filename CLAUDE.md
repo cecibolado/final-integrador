@@ -118,7 +118,9 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 - `stock` y `stockMinimo` deben ser números enteros ≥ 0. El `precio` admite decimales (> 0).
 - Los valores numéricos deben enviarse como números JSON; los textos (`"10"`) se rechazan con 400.
 - El campo `__v` de Mongoose se oculta en las respuestas de la API (`toJSON: { versionKey: false }`), pero se conserva en la base de datos.
-- HU01 tiene pruebas de integración permanentes (`tests/integration/productos.test.js`), además de las exigidas para HU03, HU04 y HU05.
+- HU01 y HU02 tienen pruebas de integración permanentes (`tests/integration/productos.test.js`), además de las exigidas para HU03, HU04 y HU05.
+- `GET /api/productos` devuelve los productos ordenados alfabéticamente por nombre (collation `es`: sin distinguir mayúsculas ni acentos).
+- Después de registrar un producto, el frontend vuelve a pedir el listado al servidor (en lugar de agregarlo localmente) para evitar duplicados y mostrar siempre los datos reales.
 - Los criterios de aceptación de HU01 a HU05 están en Trello y se compartirán al trabajar cada historia.
 
 ### Tecnología
@@ -128,7 +130,7 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 - Base de datos de desarrollo: MongoDB Atlas. Las pruebas usan `mongodb-memory-server` (nunca Atlas).
 - Frontend creado con Vite. Estilos con CSS simple, sin librerías de diseño. HTTP con `fetch` nativo.
 - Pruebas: Jest + Supertest (backend), Vitest + Testing Library (frontend).
-- Frontend: las llamadas HTTP pasan por `services/api.js` (función `request` y `ApiError`); la validación de formularios va en `validations/`; los campos usan el componente reutilizable `FormField`. Estilos compartidos en `index.css` y estilos propios de cada componente en su `.css`.
+- Frontend: las llamadas HTTP pasan por `services/api.js` (función `request` y `ApiError`); la validación de formularios va en `validations/`; los campos usan el componente reutilizable `FormField`. La carga de datos va en hooks (`hooks/`, por ejemplo `useProductos`) y los componentes de listado son de presentación (reciben los datos por props). El formato de valores va en `utils/formato.js`. Estilos compartidos en `index.css` y estilos propios de cada componente en su `.css`.
 
 ### API
 

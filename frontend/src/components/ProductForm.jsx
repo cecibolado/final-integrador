@@ -15,8 +15,12 @@ const VALORES_INICIALES = { nombre: '', precio: '', stock: '', stockMinimo: '' }
  *   2. Al enviar, se valida en el navegador (validarProducto).
  *   3. Si es válido, se llama a la API (crearProducto).
  *   4. Según el resultado se muestra un mensaje de éxito o de error.
+ *
+ * Props:
+ *   - onProductoCreado (opcional): función que se llama con el producto
+ *     creado, para que otros componentes se actualicen (por ejemplo, el listado).
  */
-function ProductForm() {
+function ProductForm({ onProductoCreado }) {
   const [valores, setValores] = useState(VALORES_INICIALES);
   const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
@@ -50,6 +54,8 @@ function ProductForm() {
       const producto = await crearProducto(aProductoApi(valores));
       setMensaje({ tipo: 'exito', texto: `Producto «${producto.nombre}» registrado correctamente.` });
       setValores(VALORES_INICIALES);
+      // "?." llama a la función solo si fue recibida por props
+      onProductoCreado?.(producto);
     } catch (error) {
       // ApiError: mensajes del backend (400) o de falta de conexión
       setMensaje({ tipo: 'error', texto: error.message });

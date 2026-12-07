@@ -1,0 +1,98 @@
+/* Estilos del listado de productos (HU02) */
+
+.listado__encabezado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.listado__contador {
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.listado__estado {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--color-texto-suave);
+  background-color: var(--color-fondo);
+  border-radius: 6px;
+}
+
+.listado__detalle-error {
+  margin: 0.25rem 0 0;
+}
+
+.listado__contenedor-tabla {
+  overflow-x: auto; /* si la tabla no entra, se desplaza en lugar de romper el diseño */
+}
+
+.listado__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.925rem;
+}
+
+.listado__tabla th,
+.listado__tabla td {
+  padding: 0.7rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.listado__tabla th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-texto-suave);
+  background-color: #f8fafc;
+}
+
+.listado__tabla tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.listado__tabla .listado__numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums; /* alinea las cifras en columna */
+}
+
+/* Pantallas angostas: cada producto se muestra como una "tarjeta" apilada,
+   con el nombre de la columna (data-label) a la izquierda de cada valor */
+@media (max-width: 639px) {
+  .listado__tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .listado__tabla tr {
+    display: block;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .listado__tabla td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0.25rem;
+    border-bottom: none;
+  }
+
+  .listado__tabla td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-texto-suave);
+  }
+
+  .listado__tabla td:first-child {
+    font-weight: 600;
+  }
+}

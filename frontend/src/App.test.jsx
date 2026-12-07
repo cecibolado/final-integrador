@@ -1,11 +1,95 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from './App';
+import { obtenerProductos, crearProducto, ApiError, MENSAJE_SIN_CONEXION } from './services/api';
+
+/**
+ * Pruebas de App: verifican que los componentes funcionen juntos
+ * (formulario de HU01 + listado de HU02) con la API simulada.
+ */
+vi.mock('./services/api', async (importOriginal) => ({
+  ...(await importOriginal()),
+  obtenerProductos: vi.fn(),
+  crearProducto: vi.fn(),
+}));
+
+const yerba = { _id: '1', nombre: 'Yerba', precio: 1500, stock: 10, stockMinimo: 3 };
+const cafe = { _id: '2', nombre: 'Café', precio: 4200, stock: 5, stockMinimo: 2 };
+
+beforeEach(() => {
+  obtenerProductos.mockReset();
+  crearProducto.mockReset();
+});
 
 describe('App', () => {
-  it('muestra el título de la aplicación', () => {
+  it('muestra el título de la aplicación', async () => {
+    obtenerProductos.mockResolvedValue([]);
     render(<App />);
-    expect(
-      screen.getByRole('heading', { name: 'Control de Stock' })
-    ).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Control de Stock' })).toBeInTheDocument();
+    // Se espera a que termine la carga para no dejar actualizaciones pendientes
+    expect(await screen.findByText(/Todavía no hay productos/)).toBeInTheDocument();
+  });
+
+  it('al iniciar, muestra el estado de carga y luego los productos obtenidos de la API', async () => {
+    obtenerProductos.mockResolvedValue([yerba]);
+    render(<App />);
+
+    expect(screen.getByText('Cargando productos…')).toBeInTheDocument();
+    expect(await screen.findByRole('cell', { name: 'Yerba' })).toBeInTheDocument();
+    expect(screen.queryByText('Cargando productos…')).not.toBeInTheDocument();
+    expect(obtenerProductos).toHaveBeenCalledTimes(1);
+  });
+
+  it('muestra un mensaje de error si no se puede obtener el listado', async () => {
+    obtenerProductos.mockRejectedValue(new ApiError(MENSAJE_SIN_CONEXION, 0));
+    render(<App />);
+
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent('No se pudieron cargar los productos.');
+    expect(alerta).toHaveTextContent('No se pudo conectar con el servidor');
+    // El formulario sigue disponible aunque el listado haya fallado
+    expect(screen.getByRole('button', { name: 'Registrar producto' })).toBeEnabled();
+  });
+
+  it('actualiza el listado después de registrar un producto, sin duplicarlo', async () => {
+    // 1ª carga: solo Yerba. Después de registrar, el servidor devuelve Café y Yerba.
+    obtenerProductos.mockResolvedValueOnce([yerba]).mockResolvedValueOnce([cafe, yerba]);
+    crearProducto.mockResolvedValue(cafe);
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('cell', { name: 'Yerba' });
+
+    await user.type(screen.getByLabelText('Nombre'), 'Café');
+    await user.type(screen.getByLabelText('Precio ($)'), '4200');
+    await user.type(screen.getByLabelText('Stock actual'), '5');
+    await user.type(screen.getByLabelText('Stock mínimo'), '2');
+    await user.click(screen.getByRole('button', { name: 'Registrar producto' }));
+
+    const tabla = screen.getByRole('table');
+    expect(await within(tabla).findByRole('cell', { name: 'Café' })).toBeInTheDocument();
+
+    // Cada producto aparece una sola vez
+    expect(within(tabla).getAllByRole('cell', { name: 'Café' })).toHaveLength(1);
+    expect(within(tabla).getAllByRole('cell', { name: 'Yerba' })).toHaveLength(1);
+    expect(within(tabla).getAllByRole('row')).toHaveLength(3); // encabezado + 2 productos
+    expect(obtenerProductos).toHaveBeenCalledTimes(2);
+  });
+
+  it('no vuelve a pedir el listado si el registro falla', async () => {
+    obtenerProductos.mockResolvedValue([yerba]);
+    crearProducto.mockRejectedValue(new ApiError('El precio debe ser un número mayor que cero', 400));
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('cell', { name: 'Yerba' });
+
+    await user.type(screen.getByLabelText('Nombre'), 'Café');
+    await user.type(screen.getByLabelText('Precio ($)'), '4200');
+    await user.type(screen.getByLabelText('Stock actual'), '5');
+    await user.type(screen.getByLabelText('Stock mínimo'), '2');
+    await user.click(screen.getByRole('button', { name: 'Registrar producto' }));
+
+    expect(await screen.findByText('El precio debe ser un número mayor que cero')).toBeInTheDocument();
+    expect(obtenerProductos).toHaveBeenCalledTimes(1);
   });
 });

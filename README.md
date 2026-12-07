@@ -9,7 +9,7 @@ Trabajo integrador académico desarrollado de forma incremental con asistencia d
 | HU | Funcionalidad | Estado |
 |---|---|---|
 | HU01 | Registrar un producto | Implementado (backend y frontend) |
-| HU02 | Consultar productos | Pendiente |
+| HU02 | Consultar productos | Implementado (backend y frontend) |
 | HU03 | Registrar una venta | Pendiente |
 | HU04 | Reponer stock | Pendiente |
 | HU05 | Consultar productos con stock bajo | Pendiente |
@@ -54,7 +54,9 @@ ControlStock/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/     # Componentes de cada funcionalidad (y sus pruebas)
+│   │   ├── hooks/          # Hooks personalizados (carga de datos desde la API)
 │   │   ├── services/       # Llamadas HTTP a la API
+│   │   ├── utils/          # Utilidades de presentación (formato de precios)
 │   │   ├── validations/    # Validación de formularios antes de enviar
 │   │   ├── App.jsx
 │   │   └── main.jsx
@@ -130,10 +132,11 @@ npx vitest run      # una sola ejecución
 
 | Archivo de pruebas | Cubre |
 |---|---|
-| `backend/tests/integration/productos.test.js` | HU01: endpoint `POST /api/productos` (29 pruebas) |
-| `frontend/src/components/ProductForm.test.jsx` | HU01: formulario de registro (18 pruebas) |
-| `frontend/src/services/api.test.js` | Capa de API: respuestas, errores 4xx/5xx y falta de conexión (5 pruebas) |
-| `frontend/src/App.test.jsx` | Renderizado de la aplicación (1 prueba) |
+| `backend/tests/integration/productos.test.js` | HU01 `POST /api/productos` (29) y HU02 `GET /api/productos` (6): 35 pruebas |
+| `frontend/src/components/ProductForm.test.jsx` | HU01: formulario de registro (20 pruebas) |
+| `frontend/src/components/ProductList.test.jsx` | HU02: listado en sus estados de carga, error, vacío y con datos (9 pruebas) |
+| `frontend/src/services/api.test.js` | Capa de API: respuestas, errores 4xx/5xx y falta de conexión (8 pruebas) |
+| `frontend/src/App.test.jsx` | Integración formulario + listado: carga inicial, error y actualización sin duplicados (5 pruebas) |
 
 La primera ejecución de las pruebas del backend descarga MongoDB (~780 MB comprimido, ~75 MB una vez instalado) y lo guarda en `backend/node_modules/.cache`. Las ejecuciones siguientes no vuelven a descargarlo.
 

@@ -1,4 +1,4 @@
-import { crearProducto, ApiError, API_URL, MENSAJE_SIN_CONEXION } from './api';
+import { crearProducto, obtenerProductos, ApiError, API_URL, MENSAJE_SIN_CONEXION } from './api';
 
 /**
  * Pruebas de la capa de API.
@@ -72,5 +72,35 @@ describe('crearProducto', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(0);
     expect(error.message).toBe(MENSAJE_SIN_CONEXION);
+  });
+});
+
+describe('obtenerProductos', () => {
+  it('hace un GET a /productos y devuelve el array de productos', async () => {
+    const lista = [{ _id: '1', ...producto }];
+    fetch.mockResolvedValue(respuesta(200, lista));
+
+    const resultado = await obtenerProductos();
+
+    expect(fetch).toHaveBeenCalledWith(`${API_URL}/productos`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    expect(resultado).toEqual(lista);
+  });
+
+  it('devuelve un array vacío cuando no hay productos', async () => {
+    fetch.mockResolvedValue(respuesta(200, []));
+
+    await expect(obtenerProductos()).resolves.toEqual([]);
+  });
+
+  it('lanza ApiError con el mensaje del backend cuando responde 500', async () => {
+    fetch.mockResolvedValue(respuesta(500, { error: 'Error interno del servidor' }));
+
+    const error = await obtenerProductos().catch((e) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(500);
+    expect(error.message).toBe('Error interno del servidor');
   });
 });
