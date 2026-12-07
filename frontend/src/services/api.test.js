@@ -2,6 +2,7 @@ import {
   crearProducto,
   obtenerProductos,
   registrarVenta,
+  reponerStock,
   ApiError,
   API_URL,
   MENSAJE_SIN_CONEXION,
@@ -134,6 +135,34 @@ describe('registrarVenta', () => {
     fetch.mockResolvedValue(respuesta(status, { error: mensaje }));
 
     const error = await registrarVenta('abc', 20).catch((e) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(status);
+    expect(error.message).toBe(mensaje);
+  });
+});
+
+describe('reponerStock', () => {
+  it('hace un POST a /productos/:id/reposicion con la cantidad en el body', async () => {
+    fetch.mockResolvedValue(respuesta(200, { _id: 'abc', ...producto, stock: 15 }));
+
+    const resultado = await reponerStock('abc', 5);
+
+    expect(fetch).toHaveBeenCalledWith(`${API_URL}/productos/abc/reposicion`, {
+      method: 'POST',
+      body: JSON.stringify({ cantidad: 5 }),
+      headers: { 'Content-Type': 'application/json' },
+    });
+    expect(resultado.stock).toBe(15);
+  });
+
+  it.each([
+    [400, 'La cantidad debe ser un número entero mayor que cero'],
+    [404, 'El producto no existe'],
+  ])('lanza ApiError con status %i y el mensaje del backend', async (status, mensaje) => {
+    fetch.mockResolvedValue(respuesta(status, { error: mensaje }));
+
+    const error = await reponerStock('abc', 5).catch((e) => e);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(status);

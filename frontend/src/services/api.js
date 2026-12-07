@@ -83,3 +83,16 @@ export function registrarVenta(id, cantidad) {
     body: JSON.stringify({ cantidad }),
   });
 }
+
+/**
+ * HU04: repone stock de un producto (suma al stock actual).
+ * @param {string} id - _id del producto
+ * @param {number} cantidad - unidades a reponer (entero > 0)
+ * @returns {Promise<object>} el producto con el stock actualizado
+ */
+export function reponerStock(id, cantidad) {
+  return request(`/productos/${encodeURIComponent(id)}/reposicion`, {
+    method: 'POST',
+    body: JSON.stringify({ cantidad }),
+  });
+}

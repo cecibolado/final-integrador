@@ -41,7 +41,7 @@ El campo interno `__v` (control de versiones de Mongoose) se guarda en la base d
 | HU01 | POST | `/api/productos` | Implementado |
 | HU02 | GET | `/api/productos` | Implementado |
 | HU03 | POST | `/api/productos/:id/venta` | Implementado |
-| HU04 | POST | `/api/productos/:id/reposicion` | Pendiente |
+| HU04 | POST | `/api/productos/:id/reposicion` | Implementado |
 | HU05 | GET | `/api/productos/stock-bajo` | Pendiente |
 
 El detalle de cada endpoint (body, respuestas y ejemplos) se documenta al implementar cada historia de usuario.
@@ -210,3 +210,59 @@ Product.findOneAndUpdate(
 ```
 
 Si varias ventas llegan al mismo tiempo, MongoDB las aplica de a una y la condición se evalúa con el stock real en cada caso. El stock nunca queda negativo: las ventas que ya no tienen stock suficiente reciben `409`.
+
+---
+
+### POST `/api/productos/:id/reposicion`: Reponer stock (HU04)
+
+Suma la cantidad indicada al stock actual del producto (no lo reemplaza).
+
+**Parámetro de ruta:** `id`, el `_id` del producto (24 caracteres hexadecimales).
+
+**Body:**
+
+```json
+{ "cantidad": 5 }
+```
+
+| Campo | Tipo | Obligatorio | Regla |
+|---|---|---|---|
+| `cantidad` | number | Sí | Entero mayor que 0 (sin máximo) |
+
+- Se puede reponer un producto con stock 0.
+- Los demás campos del body se ignoran: no es posible reemplazar el stock ni modificar otros datos con este endpoint.
+
+**Respuesta exitosa: `200 OK`**
+
+Devuelve el producto con el stock ya actualizado (por ejemplo, de 10 a 15):
+
+```json
+{
+  "_id": "6b15f65b1e3b68c578865a8d",
+  "nombre": "Yerba",
+  "precio": 1500,
+  "stock": 15,
+  "stockMinimo": 3
+}
+```
+
+**Errores**
+
+| Código | Situación | Mensaje |
+|---|---|---|
+| 400 | `id` con formato inválido | `El id del producto no es válido` |
+| 400 | Cantidad ausente, no entera, ≤ 0 o no numérica | `La cantidad debe ser un número entero mayor que cero` |
+| 400 | Sin body o body que no es un objeto | `Debe enviar la cantidad en formato JSON` |
+| 404 | No existe un producto con ese `id` | `El producto no existe` |
+
+Las validaciones de `id` y cantidad son las mismas que en la venta (HU03).
+
+**Reposiciones simultáneas**
+
+El incremento se realiza con el operador atómico `$inc` de MongoDB:
+
+```js
+Product.findByIdAndUpdate(id, { $inc: { stock: cantidad } })
+```
+
+Si varias reposiciones (o ventas) llegan al mismo tiempo, todas se aplican sobre el valor real y ninguna se pierde.

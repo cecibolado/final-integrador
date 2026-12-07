@@ -1,8 +1,9 @@
 /**
- * Validación de una cantidad de unidades (HU03: venta; reutilizable en HU04).
+ * Validación de una cantidad de unidades (HU03: venta; HU04: reposición).
  *
  * Mismas reglas que el backend: número entero mayor que cero.
- * Opcionalmente, un máximo (por ejemplo, el stock disponible al vender).
+ * Opcionalmente, un máximo (por ejemplo, el stock disponible al vender;
+ * la reposición no usa máximo).
  *
  * @param {string} valor - texto del input
  * @param {{ maximo?: number }} opciones

@@ -37,4 +37,15 @@ async function vender(req, res) {
   res.status(200).json(producto);
 }
 
-module.exports = { crear, listar, vender };
+/**
+ * POST /api/productos/:id/reposicion
+ *
+ * Recibe { cantidad } (ya validada) y responde 200 con el producto
+ * actualizado. Si el producto no existe, el servicio lanza un AppError 404.
+ */
+async function reponer(req, res) {
+  const producto = await productService.reponerStock(req.params.id, req.body.cantidad);
+  res.status(200).json(producto);
+}
+
+module.exports = { crear, listar, vender, reponer };

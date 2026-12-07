@@ -20,4 +20,7 @@ router.get('/', productController.listar);
 // HU03: validarIdProducto (400) -> validarCantidad (400) -> vender (200, 404 o 409)
 router.post('/:id/venta', validarIdProducto, validarCantidad, productController.vender);
 
+// HU04: mismas validaciones que la venta -> reponer (200 o 404)
+router.post('/:id/reposicion', validarIdProducto, validarCantidad, productController.reponer);
+
 module.exports = router;

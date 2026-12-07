@@ -61,43 +61,53 @@
   font-variant-numeric: tabular-nums; /* alinea las cifras en columna */
 }
 
-/* ---------- HU03: acciones y formulario de venta ---------- */
+/* ---------- HU03 / HU04: acciones y formularios de venta y reposición ---------- */
 
 .listado__tabla .listado__acciones {
   text-align: right;
   white-space: nowrap;
 }
 
-.listado__fila-venta > td {
+.listado__botones {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.listado__fila-operacion > td {
   background-color: #f0fdfa;
   border-bottom: 1px solid #99f6e4;
 }
 
-.listado__tabla tbody tr.listado__fila-venta:hover {
+.listado__tabla tbody tr.listado__fila-operacion:hover {
   background-color: transparent;
 }
 
-.venta__titulo {
+.venta__titulo,
+.operacion__titulo {
   margin: 0 0 0.75rem;
 }
 
-.venta__alerta {
+.venta__alerta,
+.operacion__alerta {
   margin-bottom: 0.75rem;
 }
 
-.venta__fila {
+.venta__fila,
+.operacion__fila {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 0.75rem 1rem;
 }
 
-.venta__fila .campo {
+.venta__fila .campo,
+.operacion__fila .campo {
   flex: 1 1 180px;
   max-width: 260px;
 }
 
-.venta__acciones {
+.venta__acciones,
+.operacion__acciones {
   display: flex;
   gap: 0.5rem;
   /* alinea los botones con el input (debajo de la etiqueta) */
@@ -148,27 +158,40 @@
     width: 100%;
   }
 
-  /* La fila del formulario de venta ocupa todo el ancho, sin etiqueta */
-  .listado__fila-venta > td {
+  /* Los botones «Vender» y «Reponer stock» se reparten el ancho */
+  .listado__botones {
+    display: flex;
+    flex: 1;
+  }
+
+  .listado__botones .boton {
+    flex: 1;
+  }
+
+  /* La fila del formulario (venta o reposición) ocupa todo el ancho, sin etiqueta */
+  .listado__fila-operacion > td {
     display: block;
     padding: 0.75rem;
     border-radius: 6px;
   }
 
-  .listado__fila-venta > td::before {
+  .listado__fila-operacion > td::before {
     content: none;
   }
 
-  .venta__fila .campo {
+  .venta__fila .campo,
+  .operacion__fila .campo {
     max-width: none;
   }
 
-  .venta__acciones {
+  .venta__acciones,
+  .operacion__acciones {
     width: 100%;
     padding-top: 0;
   }
 
-  .venta__acciones .boton {
+  .venta__acciones .boton,
+  .operacion__acciones .boton {
     flex: 1;
   }
 }

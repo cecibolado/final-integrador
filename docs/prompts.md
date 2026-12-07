@@ -269,3 +269,38 @@ Registro de los prompts utilizados con Claude Code, las propuestas recibidas, la
 **Recomendación pendiente (decisión de la autora):** indicar una base de datos propia en la URI del `.env` (por ejemplo `/controlstock`) para no compartir la base `test` con otros proyectos.
 
 **Resultados:** backend 58 de 58, frontend 71 de 71; lint, build y `node --check` sin errores.
+
+---
+
+## Prompt 11: HU04, Reponer stock (backend y frontend)
+
+**Etapa:** 4, HU04
+
+**Prompt (resumen):** Implementar un endpoint para reponer stock: cantidad entera positiva, incrementar sin reemplazar, validar que el producto exista y devolver errores claros. En el frontend, acción «Reponer stock» por producto, con actualización automática del listado y siguiendo los patrones de HU03. Pruebas de backend y frontend. Sin modificar HU01, HU02 ni HU03 y sin dependencias nuevas.
+
+**Implementación (backend):**
+- `reponerStock(id, cantidad)` en el servicio: `findByIdAndUpdate(id, { $inc: { stock: cantidad } })`; si no encuentra el producto, `AppError` 404.
+- `reponer` en el controlador (200) y `router.post('/:id/reposicion', validarIdProducto, validarCantidad, reponer)`, reutilizando sin cambios las validaciones de HU03.
+- `reposicion.test.js`: 19 pruebas de integración.
+
+**Implementación (frontend):**
+- `reponerStock(id, cantidad)` en `api.js`.
+- `components/RestockForm.jsx`: mismo patrón que `SaleForm` (validación con `validarCantidad` sin máximo, errores del servidor y guarda contra envíos duplicados).
+- `ProductList.jsx`: botón «Reponer stock» por fila (siempre habilitado), formulario debajo de la fila y mensaje de confirmación. El estado del formulario abierto pasó de un id de venta a `{ id, tipo }`, para que solo haya un formulario abierto entre venta y reposición. Nueva prop `onReposicionRegistrada`.
+- `App.jsx`: `onReposicionRegistrada={recargar}`.
+- `ProductList.css`: los estilos del formulario se comparten entre `.venta__*` (HU03) y `.operacion__*` (HU04); la fila del formulario se renombró a `listado__fila-operacion`. Los botones de acciones se reparten el ancho en pantallas angostas.
+
+**Decisiones tomadas:**
+- **`$inc` y no "leer → sumar → guardar":** es atómico, así que las reposiciones simultáneas no se pisan entre sí.
+- **Sin máximo y siempre habilitado:** reponer un producto sin stock es el caso de uso principal.
+- **Sin `upsert`:** reponer un id inexistente responde 404 y no crea un producto nuevo.
+- **`RestockForm` como componente separado de `SaleForm`:** para no modificar HU03. Ambos comparten `FormField`, `validarCantidad` y los estilos. Unificarlos en un componente genérico queda como posible mejora futura.
+- **Cambios mínimos en HU02/HU03:** una prueba de HU02 se adaptó porque comparaba el texto literal de la celda de acciones, que ahora tiene dos botones (se verifican los datos y los botones por separado). Las demás pruebas de HU01, HU02 y HU03 pasaron sin cambios.
+
+**Verificación:**
+- Backend: 77 de 77 (productos 38, venta 20, reposición 19).
+- Frontend: 99 de 99 (App 9, ProductForm 20, ProductList 23, SaleForm 16, RestockForm 16, api 15), sin advertencias `act(...)`.
+- **Demostración de la concurrencia:** con la versión ingenua (leer → sumar → guardar), 10 reposiciones simultáneas de 3 sobre stock 0 dejaron el stock en **6** en lugar de **30** (se perdieron 8 actualizaciones). Con `$inc`: 30.
+- Verificación de que las pruebas detectan errores: 3 fallas en el backend (reemplazar con `$set`, leer → sumar → guardar, `upsert`) y 5 en el frontend (no recargar, aplicar el máximo de la venta, envíos duplicados, deshabilitar sin stock, avisar como venta). Todas fueron detectadas y los archivos se restauraron idénticos.
+- Prueba HTTP real: preflight CORS 204; reponer 10 sobre stock 0 → 200 (10); reponer 5 → 15; -1 → 400; id inexistente → 404; id mal formado → 400; 20 reposiciones de 2 y 10 ventas de 1 simultáneas sobre 15 → todas 200, stock final 45 (correcto).
+- `npm run lint`, `npm run build` y `node --check` (backend): sin errores.

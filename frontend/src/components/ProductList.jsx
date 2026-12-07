@@ -1,43 +1,59 @@
 import { Fragment, useState } from 'react';
 import SaleForm from './SaleForm';
+import RestockForm from './RestockForm';
 import { formatearPrecio } from '../utils/formato';
 import './ProductList.css';
 
-// Cantidad de columnas de la tabla (para que el formulario de venta ocupe toda la fila)
+// Cantidad de columnas de la tabla (para que los formularios ocupen toda la fila)
 const COLUMNAS = 5;
+
+// "1 unidad" / "3 unidades"
+const unidades = (n) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
 
 /**
  * HU02: listado de productos.
  * HU03: acción «Vender» en cada fila.
+ * HU04: acción «Reponer stock» en cada fila.
  *
  * Los datos de productos llegan por props (desde App, que usa el hook
  * useProductos). El componente solo maneja estado de la interfaz:
- * qué formulario de venta está abierto y el mensaje de confirmación.
+ * qué formulario está abierto y el mensaje de confirmación.
  *
  * Muestra uno de cuatro estados: cargando, error, vacío o la tabla.
  *
  * Props:
  *   - productos, cargando, error: estado del listado.
- *   - onVentaRegistrada (opcional): se llama tras una venta exitosa,
- *     para que App vuelva a pedir el listado actualizado.
+ *   - onVentaRegistrada (opcional): se llama tras una venta exitosa.
+ *   - onReposicionRegistrada (opcional): se llama tras una reposición exitosa.
+ *   En ambos casos App vuelve a pedir el listado actualizado.
  */
-function ProductList({ productos, cargando, error, onVentaRegistrada }) {
-  // _id del producto cuyo formulario de venta está abierto (solo uno a la vez)
-  const [ventaAbiertaId, setVentaAbiertaId] = useState(null);
-  const [mensajeVenta, setMensajeVenta] = useState(null);
+function ProductList({ productos, cargando, error, onVentaRegistrada, onReposicionRegistrada }) {
+  // Formulario abierto: { id, tipo: 'venta' | 'reposicion' } o null (solo uno a la vez)
+  const [operacionAbierta, setOperacionAbierta] = useState(null);
+  const [mensaje, setMensaje] = useState(null);
 
-  function alternarVenta(id) {
-    setMensajeVenta(null);
-    setVentaAbiertaId((actual) => (actual === id ? null : id));
+  const estaAbierta = (id, tipo) => operacionAbierta?.id === id && operacionAbierta?.tipo === tipo;
+
+  // Abre el formulario indicado; si ya estaba abierto, lo cierra
+  function alternarOperacion(id, tipo) {
+    setMensaje(null);
+    setOperacionAbierta((actual) => (actual?.id === id && actual?.tipo === tipo ? null : { id, tipo }));
   }
 
   function handleVentaRegistrada(producto, cantidad) {
-    const unidades = cantidad === 1 ? 'unidad' : 'unidades';
-    setMensajeVenta(
-      `Venta registrada: ${cantidad} ${unidades} de «${producto.nombre}». Stock restante: ${producto.stock}.`
+    setMensaje(
+      `Venta registrada: ${unidades(cantidad)} de «${producto.nombre}». Stock restante: ${producto.stock}.`
     );
-    setVentaAbiertaId(null);
+    setOperacionAbierta(null);
     onVentaRegistrada?.(producto);
+  }
+
+  function handleReposicionRegistrada(producto, cantidad) {
+    setMensaje(
+      `Reposición registrada: ${unidades(cantidad)} de «${producto.nombre}». Stock actual: ${producto.stock}.`
+    );
+    setOperacionAbierta(null);
+    onReposicionRegistrada?.(producto);
   }
 
   let contenido;
@@ -76,7 +92,8 @@ function ProductList({ productos, cargando, error, onVentaRegistrada }) {
           </thead>
           <tbody>
             {productos.map((producto) => {
-              const ventaAbierta = ventaAbiertaId === producto._id;
+              const ventaAbierta = estaAbierta(producto._id, 'venta');
+              const reposicionAbierta = estaAbierta(producto._id, 'reposicion');
               const sinStock = producto.stock === 0;
               return (
                 // Fragment agrupa la fila del producto y la fila del formulario sin agregar HTML extra
@@ -93,27 +110,47 @@ function ProductList({ productos, cargando, error, onVentaRegistrada }) {
                       {producto.stockMinimo}
                     </td>
                     <td data-label="Acciones" className="listado__acciones">
-                      <button
-                        type="button"
-                        className="boton boton--secundario boton--chico"
-                        onClick={() => alternarVenta(producto._id)}
-                        disabled={sinStock}
-                        aria-expanded={ventaAbierta}
-                        aria-label={`Vender ${producto.nombre}`}
-                        title={sinStock ? 'Sin stock disponible' : undefined}
-                      >
-                        Vender
-                      </button>
+                      <div className="listado__botones">
+                        <button
+                          type="button"
+                          className="boton boton--secundario boton--chico"
+                          onClick={() => alternarOperacion(producto._id, 'venta')}
+                          disabled={sinStock}
+                          aria-expanded={ventaAbierta}
+                          aria-label={`Vender ${producto.nombre}`}
+                          title={sinStock ? 'Sin stock disponible' : undefined}
+                        >
+                          Vender
+                        </button>
+                        {/* Reponer siempre está disponible, incluso sin stock */}
+                        <button
+                          type="button"
+                          className="boton boton--secundario boton--chico"
+                          onClick={() => alternarOperacion(producto._id, 'reposicion')}
+                          aria-expanded={reposicionAbierta}
+                          aria-label={`Reponer stock de ${producto.nombre}`}
+                        >
+                          Reponer stock
+                        </button>
+                      </div>
                     </td>
                   </tr>
-                  {ventaAbierta && (
-                    <tr className="listado__fila-venta">
+                  {(ventaAbierta || reposicionAbierta) && (
+                    <tr className="listado__fila-operacion">
                       <td colSpan={COLUMNAS}>
-                        <SaleForm
-                          producto={producto}
-                          onVentaRegistrada={handleVentaRegistrada}
-                          onCancelar={() => setVentaAbiertaId(null)}
-                        />
+                        {ventaAbierta ? (
+                          <SaleForm
+                            producto={producto}
+                            onVentaRegistrada={handleVentaRegistrada}
+                            onCancelar={() => setOperacionAbierta(null)}
+                          />
+                        ) : (
+                          <RestockForm
+                            producto={producto}
+                            onReposicionRegistrada={handleReposicionRegistrada}
+                            onCancelar={() => setOperacionAbierta(null)}
+                          />
+                        )}
                       </td>
                     </tr>
                   )}
@@ -136,9 +173,9 @@ function ProductList({ productos, cargando, error, onVentaRegistrada }) {
           </span>
         )}
       </header>
-      {mensajeVenta && (
+      {mensaje && (
         <div className="alerta alerta--exito" role="status">
-          {mensajeVenta}
+          {mensaje}
         </div>
       )}
       {contenido}

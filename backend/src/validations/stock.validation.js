@@ -3,7 +3,7 @@ const AppError = require('../utils/AppError');
 
 /**
  * Validaciones para las operaciones de stock sobre un producto existente
- * (HU03: venta; reutilizables en HU04: reposición).
+ * (HU03: venta; HU04: reposición).
  */
 
 /**

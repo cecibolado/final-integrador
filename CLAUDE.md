@@ -120,10 +120,11 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 - El campo `__v` de Mongoose se oculta en las respuestas de la API (`toJSON: { versionKey: false }`), pero se conserva en la base de datos.
 - HU01 y HU02 tienen pruebas de integración permanentes (`tests/integration/productos.test.js`), además de las exigidas para HU03, HU04 y HU05.
 - `GET /api/productos` devuelve los productos ordenados alfabéticamente por nombre (collation `es`: sin distinguir mayúsculas ni acentos).
-- Después de registrar un producto o una venta, el frontend vuelve a pedir el listado al servidor (en lugar de modificarlo localmente) para evitar duplicados y mostrar siempre los datos reales.
+- Después de registrar un producto, una venta o una reposición, el frontend vuelve a pedir el listado al servidor (en lugar de modificarlo localmente) para evitar duplicados y mostrar siempre los datos reales.
 - Venta (HU03): body `{ "cantidad": n }` con n entero > 0. Responde 200 con el producto actualizado. Verificación y descuento en una única operación atómica (`findOneAndUpdate` con `stock: { $gte: cantidad }` y `$inc`) para que ventas simultáneas nunca dejen el stock negativo. Orden de validación: id (400) → cantidad (400) → existencia (404) → stock (409).
-- Las validaciones de `:id` y `cantidad` están en `backend/src/validations/stock.validation.js` y en `frontend/src/validations/cantidad.js`, para reutilizarlas en HU04.
-- En el frontend, la venta se hace desde el listado: botón «Vender» por fila (deshabilitado si el stock es 0) que abre `SaleForm` debajo de la fila; solo un formulario abierto a la vez.
+- Reposición (HU04): body `{ "cantidad": n }` con n entero > 0, sin máximo. Responde 200 con el producto actualizado o 404 si no existe. Incremento atómico con `$inc` (suma, no reemplaza; las operaciones simultáneas no se pierden). Se puede reponer un producto con stock 0.
+- Las validaciones de `:id` y `cantidad` están en `backend/src/validations/stock.validation.js` y en `frontend/src/validations/cantidad.js`, compartidas por HU03 y HU04.
+- En el frontend, la venta y la reposición se hacen desde el listado: botones «Vender» (deshabilitado si el stock es 0) y «Reponer stock» (siempre habilitado) por fila, que abren `SaleForm` o `RestockForm` debajo de la fila. Solo un formulario abierto a la vez, sea de venta o de reposición.
 - Los criterios de aceptación de HU01 a HU05 están en Trello y se compartirán al trabajar cada historia.
 
 ### Tecnología

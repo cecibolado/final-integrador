@@ -2,22 +2,25 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ProductList from './ProductList';
 import { formatearPrecio } from '../utils/formato';
-import { registrarVenta } from '../services/api';
+import { registrarVenta, reponerStock } from '../services/api';
 
 /**
- * Pruebas del componente ProductList (HU02 y acción de venta de HU03).
+ * Pruebas del componente ProductList (HU02, acción de venta de HU03 y
+ * acción de reposición de HU04).
  *
  * ProductList recibe los datos por props, así que cada estado se prueba
- * renderizándolo con las props correspondientes. La API de ventas
- * (usada por SaleForm) se simula.
+ * renderizándolo con las props correspondientes. La API de ventas y de
+ * reposición (usada por SaleForm y RestockForm) se simula.
  */
 vi.mock('../services/api', async (importOriginal) => ({
   ...(await importOriginal()),
   registrarVenta: vi.fn(),
+  reponerStock: vi.fn(),
 }));
 
 beforeEach(() => {
   registrarVenta.mockReset();
+  reponerStock.mockReset();
 });
 
 const productos = [
@@ -82,8 +85,16 @@ describe('ProductList (HU02: Consultar productos)', () => {
       const filas = screen.getAllByRole('row').slice(1);
       expect(filas).toHaveLength(2);
 
-      const celdasYerba = within(filas[1]).getAllByRole('cell').map((td) => td.textContent);
-      expect(celdasYerba).toEqual(['Yerba', formatearPrecio(1500), '10', '3', 'Vender']);
+      const celdasYerba = within(filas[1]).getAllByRole('cell');
+      expect(celdasYerba.slice(0, 4).map((td) => td.textContent)).toEqual([
+        'Yerba',
+        formatearPrecio(1500),
+        '10',
+        '3',
+      ]);
+      // La última celda contiene las acciones disponibles
+      const acciones = within(celdasYerba[4]).getAllByRole('button').map((b) => b.textContent);
+      expect(acciones).toEqual(['Vender', 'Reponer stock']);
     });
 
     it('muestra el precio con formato de moneda', () => {
@@ -204,6 +215,116 @@ describe('ProductList: acción de venta (HU03)', () => {
     await user.click(botonVender('Yerba'));
     await user.type(screen.getByLabelText('Cantidad a vender'), '3');
     await user.click(screen.getByRole('button', { name: 'Confirmar venta' }));
+    await screen.findByRole('status');
+
+    await user.click(botonVender('Yerba'));
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
+describe('ProductList: acción de reposición (HU04)', () => {
+  const botonReponer = (nombre) => screen.getByRole('button', { name: `Reponer stock de ${nombre}` });
+  const botonVender = (nombre) => screen.getByRole('button', { name: `Vender ${nombre}` });
+  const formularioReposicion = (nombre) => screen.queryByRole('form', { name: `Reponer stock de ${nombre}` });
+  const formularioVenta = (nombre) => screen.queryByRole('form', { name: `Registrar venta de ${nombre}` });
+
+  function renderizarConReposiciones(props = {}) {
+    const user = userEvent.setup();
+    const onReposicionRegistrada = vi.fn();
+    const onVentaRegistrada = vi.fn();
+    render(
+      <ProductList
+        productos={productos}
+        cargando={false}
+        error={null}
+        onVentaRegistrada={onVentaRegistrada}
+        onReposicionRegistrada={onReposicionRegistrada}
+        {...props}
+      />
+    );
+    return { user, onReposicionRegistrada, onVentaRegistrada };
+  }
+
+  async function reponerDesdeElListado(user, nombre, cantidad) {
+    await user.click(botonReponer(nombre));
+    await user.type(screen.getByLabelText('Cantidad a reponer'), cantidad);
+    await user.click(screen.getByRole('button', { name: 'Confirmar reposición' }));
+  }
+
+  it('muestra un botón «Reponer stock» por producto, habilitado incluso sin stock', () => {
+    renderizarConReposiciones();
+
+    expect(botonReponer('Yerba')).toBeEnabled();
+    expect(botonReponer('Azúcar')).toBeEnabled(); // stock 0: justamente se necesita reponer
+  });
+
+  it('abre el formulario de reposición del producto elegido', async () => {
+    const { user } = renderizarConReposiciones();
+    expect(formularioReposicion('Azúcar')).not.toBeInTheDocument();
+
+    await user.click(botonReponer('Azúcar'));
+
+    expect(formularioReposicion('Azúcar')).toBeInTheDocument();
+    expect(botonReponer('Azúcar')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('mantiene un solo formulario abierto entre venta y reposición', async () => {
+    const { user } = renderizarConReposiciones();
+
+    await user.click(botonVender('Yerba'));
+    expect(formularioVenta('Yerba')).toBeInTheDocument();
+
+    await user.click(botonReponer('Yerba'));
+    expect(formularioReposicion('Yerba')).toBeInTheDocument();
+    expect(formularioVenta('Yerba')).not.toBeInTheDocument();
+
+    await user.click(botonVender('Yerba'));
+    expect(formularioVenta('Yerba')).toBeInTheDocument();
+    expect(formularioReposicion('Yerba')).not.toBeInTheDocument();
+  });
+
+  it('cierra el formulario al presionar «Cancelar» o «Reponer stock» de nuevo', async () => {
+    const { user } = renderizarConReposiciones();
+
+    await user.click(botonReponer('Yerba'));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(formularioReposicion('Yerba')).not.toBeInTheDocument();
+
+    await user.click(botonReponer('Yerba'));
+    await user.click(botonReponer('Yerba'));
+    expect(formularioReposicion('Yerba')).not.toBeInTheDocument();
+  });
+
+  it('tras una reposición exitosa: muestra la confirmación, cierra el formulario y avisa al padre', async () => {
+    const actualizado = { ...productos[0], stock: 12 };
+    reponerStock.mockResolvedValue(actualizado);
+    const { user, onReposicionRegistrada, onVentaRegistrada } = renderizarConReposiciones();
+
+    await reponerDesdeElListado(user, 'Azúcar', '12');
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Reposición registrada: 12 unidades de «Azúcar». Stock actual: 12.'
+    );
+    expect(formularioReposicion('Azúcar')).not.toBeInTheDocument();
+    expect(onReposicionRegistrada).toHaveBeenCalledTimes(1);
+    expect(onReposicionRegistrada).toHaveBeenCalledWith(actualizado);
+    expect(onVentaRegistrada).not.toHaveBeenCalled();
+  });
+
+  it('usa el singular en la confirmación cuando se repone una unidad', async () => {
+    reponerStock.mockResolvedValue({ ...productos[1], stock: 11 });
+    const { user } = renderizarConReposiciones();
+
+    await reponerDesdeElListado(user, 'Yerba', '1');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Reposición registrada: 1 unidad de «Yerba».');
+  });
+
+  it('oculta la confirmación anterior al abrir otro formulario', async () => {
+    reponerStock.mockResolvedValue({ ...productos[1], stock: 15 });
+    const { user } = renderizarConReposiciones();
+    await reponerDesdeElListado(user, 'Yerba', '5');
     await screen.findByRole('status');
 
     await user.click(botonVender('Yerba'));

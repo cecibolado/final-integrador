@@ -65,4 +65,31 @@ async function registrarVenta(id, cantidad) {
   );
 }
 
-module.exports = { crearProducto, listarProductos, registrarVenta };
+/**
+ * HU04: repone stock sumando `cantidad` unidades al stock actual.
+ *
+ * Se usa el operador $inc de MongoDB, que SUMA al valor guardado
+ * (no lo reemplaza). Al ser una operación atómica, si llegan varias
+ * reposiciones al mismo tiempo todas se suman correctamente; con
+ * "leer -> sumar -> guardar" una podría pisar a la otra.
+ *
+ * A diferencia de la venta, no hay condición de stock: siempre se
+ * puede reponer (incluso un producto con stock 0).
+ *
+ * @returns {Promise<object>} el producto con el stock ya actualizado
+ * @throws {AppError} 404 si el producto no existe
+ */
+async function reponerStock(id, cantidad) {
+  const producto = await Product.findByIdAndUpdate(
+    id,
+    { $inc: { stock: cantidad } },
+    { returnDocument: 'after' }
+  );
+
+  if (!producto) {
+    throw new AppError('El producto no existe', 404);
+  }
+  return producto;
+}
+
+module.exports = { crearProducto, listarProductos, registrarVenta, reponerStock };

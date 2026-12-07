@@ -5,19 +5,22 @@ import {
   obtenerProductos,
   crearProducto,
   registrarVenta,
+  reponerStock,
   ApiError,
   MENSAJE_SIN_CONEXION,
 } from './services/api';
 
 /**
  * Pruebas de App: verifican que los componentes funcionen juntos
- * (formulario de HU01 + listado de HU02 + ventas de HU03) con la API simulada.
+ * (formulario de HU01 + listado de HU02 + ventas de HU03 + reposición de HU04)
+ * con la API simulada.
  */
 vi.mock('./services/api', async (importOriginal) => ({
   ...(await importOriginal()),
   obtenerProductos: vi.fn(),
   crearProducto: vi.fn(),
   registrarVenta: vi.fn(),
+  reponerStock: vi.fn(),
 }));
 
 const yerba = { _id: '1', nombre: 'Yerba', precio: 1500, stock: 10, stockMinimo: 3 };
@@ -27,6 +30,7 @@ beforeEach(() => {
   obtenerProductos.mockReset();
   crearProducto.mockReset();
   registrarVenta.mockReset();
+  reponerStock.mockReset();
 });
 
 describe('App', () => {
@@ -140,6 +144,43 @@ describe('App', () => {
     await venderDesdeElListado(user, 'Yerba', '3');
 
     expect(await screen.findByText(/Stock insuficiente/)).toBeInTheDocument();
+    expect(obtenerProductos).toHaveBeenCalledTimes(1);
+    expect(celdaStock('Yerba')).toHaveTextContent('10');
+  });
+
+  async function reponerDesdeElListado(user, nombre, cantidad) {
+    await user.click(screen.getByRole('button', { name: `Reponer stock de ${nombre}` }));
+    await user.type(screen.getByLabelText('Cantidad a reponer'), cantidad);
+    await user.click(screen.getByRole('button', { name: 'Confirmar reposición' }));
+  }
+
+  it('actualiza el stock del listado después de una reposición exitosa (HU04)', async () => {
+    // 1ª carga: stock 10. Después de reponer 5, el servidor devuelve stock 15.
+    obtenerProductos.mockResolvedValueOnce([yerba]).mockResolvedValueOnce([{ ...yerba, stock: 15 }]);
+    reponerStock.mockResolvedValue({ ...yerba, stock: 15 });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('cell', { name: 'Yerba' });
+    expect(celdaStock('Yerba')).toHaveTextContent('10');
+
+    await reponerDesdeElListado(user, 'Yerba', '5');
+
+    expect(await screen.findByText(/Reposición registrada: 5 unidades de «Yerba»/)).toBeInTheDocument();
+    await vi.waitFor(() => expect(celdaStock('Yerba')).toHaveTextContent('15'));
+    expect(reponerStock).toHaveBeenCalledWith('1', 5);
+    expect(obtenerProductos).toHaveBeenCalledTimes(2);
+  });
+
+  it('no vuelve a pedir el listado si la reposición falla (HU04)', async () => {
+    obtenerProductos.mockResolvedValue([yerba]);
+    reponerStock.mockRejectedValue(new ApiError('El producto no existe', 404));
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('cell', { name: 'Yerba' });
+
+    await reponerDesdeElListado(user, 'Yerba', '5');
+
+    expect(await screen.findByText(/El producto no existe/)).toBeInTheDocument();
     expect(obtenerProductos).toHaveBeenCalledTimes(1);
     expect(celdaStock('Yerba')).toHaveTextContent('10');
   });
