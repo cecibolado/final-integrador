@@ -115,6 +115,10 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 - Las ventas solo descuentan unidades del stock. No se guarda historial de ventas ni se crea una colección adicional.
 - La reposición rechaza cantidades menores o iguales a cero con error 400.
 - Se permiten productos con nombres duplicados.
+- `stock` y `stockMinimo` deben ser números enteros ≥ 0. El `precio` admite decimales (> 0).
+- Los valores numéricos deben enviarse como números JSON; los textos (`"10"`) se rechazan con 400.
+- El campo `__v` de Mongoose se oculta en las respuestas de la API (`toJSON: { versionKey: false }`), pero se conserva en la base de datos.
+- HU01 tiene pruebas de integración permanentes (`tests/integration/productos.test.js`), además de las exigidas para HU03, HU04 y HU05.
 - Los criterios de aceptación de HU01 a HU05 están en Trello y se compartirán al trabajar cada historia.
 
 ### Tecnología
@@ -152,3 +156,4 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 ## 13. Pendientes antes de la entrega final
 
 - [ ] **Revisar advertencias de `npm audit` en el backend.** 19 advertencias de severidad moderada (detectadas en la Etapa 0, 2026-12-06), todas en dependencias de desarrollo: `glob` (<=14.0.5) y `minimatch` (7.0.0 - 11.0.7), usadas internamente por Jest. No afectan al código de producción (`npm audit --omit=dev` reporta 0). **No ejecutar `npm audit fix --force`** sin evaluar antes el impacto: puede cambiar Jest a una versión incompatible. Verificar si una actualización normal de Jest las resuelve.
+- [ ] **Revisar el ajuste de compatibilidad driver MongoDB / Jest.** En `backend/tests/setup.js` se pasa `{ runtimeAdapters: { os } }` a `mongoose.connect` porque el driver de MongoDB ≥ 7.6 falla dentro de Jest (problema conocido NODE-7832: el `import('os')` dinámico es bloqueado por el entorno de Jest y la conexión se rechaza con "Missing required sub-document 'driver'"). Solo afecta a las pruebas. Si una versión futura del driver corrige el problema, el ajuste puede quitarse.

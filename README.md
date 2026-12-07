@@ -126,6 +126,10 @@ cd frontend
 npm test
 ```
 
+| Archivo de pruebas | Cubre |
+|---|---|
+| `backend/tests/integration/productos.test.js` | HU01: Registrar un producto (29 pruebas) |
+
 La primera ejecución de las pruebas del backend descarga MongoDB (~780 MB comprimido, ~75 MB una vez instalado) y lo guarda en `backend/node_modules/.cache`. Las ejecuciones siguientes no vuelven a descargarlo.
 
 ## Análisis de código

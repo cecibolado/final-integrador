@@ -1,3 +1,4 @@
+const os = require('os');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 
@@ -14,7 +15,14 @@ let mongoServer;
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
-  await mongoose.connect(mongoServer.getUri());
+
+  // Compatibilidad del driver de MongoDB (>= 7.6) con Jest:
+  // el driver carga el módulo "os" con un import() dinámico que el entorno
+  // aislado de Jest bloquea; sin "os", envía datos de conexión incompletos y
+  // MongoDB rechaza la conexión ("Missing required sub-document 'driver'").
+  // Pasarle "os" explícitamente evita ese import(). Solo afecta a las pruebas.
+  // Problema conocido del driver: NODE-7832.
+  await mongoose.connect(mongoServer.getUri(), { runtimeAdapters: { os } });
 });
 
 afterEach(async () => {

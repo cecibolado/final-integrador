@@ -115,7 +115,7 @@ describe('POST /api/productos (HU01: Registrar un producto)', () => {
       ['stock mínimo con decimales', { stockMinimo: 1.5 }, MSG_STOCK_MIN],
     ];
 
-    it.each(casosInvalidos)('rechaza un producto %s', async (_desc, cambios, mensaje) => {
+    it.each(casosInvalidos)('responde 400 si se envía %s', async (_desc, cambios, mensaje) => {
       const res = await registrar({ ...productoValido, ...cambios });
 
       expect(res.status).toBe(400);

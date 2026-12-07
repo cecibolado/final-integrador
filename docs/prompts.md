@@ -105,3 +105,30 @@ Registro de los prompts utilizados con Claude Code, las propuestas recibidas, la
 **Correcciones / desvíos detectados:**
 - El script de verificación se ejecutó desde la raíz del proyecto, por lo que mongodb-memory-server descargó nuevamente MongoDB en una caché global del usuario. Se eliminó esa copia duplicada.
 - El README indicaba una descarga de ~100 MB; el tamaño real es ~780 MB comprimido (~75 MB instalado). Se corrigió.
+
+**Revisión de la autora:** backend aprobado con tres ajustes (ver Prompt 6). Se respondieron las preguntas abiertas: stock entero, ocultar `__v` y crear pruebas permanentes de HU01.
+
+---
+
+## Prompt 6: Ajustes de HU01 (backend)
+
+**Etapa:** 1, HU01
+
+**Prompt (resumen):** (1) Que `stock` y `stockMinimo` acepten solo enteros ≥ 0 y el precio siga siendo > 0. (2) Ocultar `__v` en las respuestas sin afectar el funcionamiento interno de Mongoose. (3) Crear pruebas de integración permanentes en `tests/integration/productos.test.js` reutilizando los casos ya verificados. Ejecutar pruebas y lint, y actualizar la documentación.
+
+**Implementación:**
+- Validación de enteros con `Number.isInteger` en el middleware y en el modelo (doble barrera).
+- `toJSON: { versionKey: false }` en el esquema: `__v` se omite al convertir a JSON, pero se sigue guardando en MongoDB.
+- 29 pruebas de integración: 8 casos exitosos, 20 errores de validación (16 parametrizados con `it.each`) y 1 de la validación del modelo.
+
+**Problema encontrado y solución:**
+- Al ejecutar `npm test`, todas las pruebas fallaban por *timeout* en el `beforeAll` de `tests/setup.js`. El mismo código funcionaba fuera de Jest.
+- Diagnóstico paso a paso: (a) MongoDB en memoria arrancaba bien; (b) la conexión fallaba con `Missing required sub-document 'driver' in the client metadata document`; (c) el driver oficial de MongoDB también fallaba, sin usar Mongoose; (d) se confirmó que es un problema conocido del driver ≥ 7.6 bajo Jest (NODE-7832): el driver carga `os` con un `import()` dinámico que el entorno aislado de Jest bloquea.
+- Solución: pasar `{ runtimeAdapters: { os } }` a `mongoose.connect` en `tests/setup.js`. Se eligió porque no requiere instalar ni fijar versiones de dependencias ni usar flags experimentales, y solo afecta a la configuración de las pruebas: ni el código de producción ni las verificaciones de las pruebas cambian.
+- Se registró en CLAUDE.md (pendientes) para revisarlo antes de la entrega.
+
+**Resultados:** 29 de 29 pruebas pasan. El lint del frontend pasa. El backend no tiene linter configurado; se verificó la sintaxis con `node --check`.
+
+**Correcciones durante el proceso:**
+- Los nombres de las pruebas parametrizadas se leían mal ("rechaza un producto nombre vacío"); se cambió la plantilla a "responde 400 si se envía …".
+- Una ejecución de diagnóstico interrumpida dejó un proceso `mongod` abierto; se detuvo manualmente.
