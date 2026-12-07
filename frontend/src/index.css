@@ -1,4 +1,23 @@
-/* Estilos globales básicos (CSS simple, sin librerías de diseño) */
+/* Estilos globales y componentes visuales compartidos (CSS simple, sin librerías de diseño) */
+
+:root {
+  --color-fondo: #f1f5f9;
+  --color-superficie: #ffffff;
+  --color-texto: #0f172a;
+  --color-texto-suave: #64748b;
+  --color-borde: #cbd5e1;
+  --color-primario: #0f766e;
+  --color-primario-oscuro: #115e59;
+  --color-encabezado: #0f172a;
+  --color-exito-fondo: #ecfdf5;
+  --color-exito-texto: #065f46;
+  --color-exito-borde: #a7f3d0;
+  --color-error: #b91c1c;
+  --color-error-fondo: #fef2f2;
+  --color-error-borde: #fecaca;
+  --radio: 8px;
+  --sombra: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
 
 *,
 *::before,
@@ -9,17 +28,178 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color: #1f2933;
-  background-color: #f5f7fa;
+  color: var(--color-texto);
+  background-color: var(--color-fondo);
   line-height: 1.5;
+}
+
+h1,
+h2 {
+  margin: 0;
+  line-height: 1.25;
+}
+
+/* ---------- Estructura de la aplicación ---------- */
+
+.app-encabezado {
+  background-color: var(--color-encabezado);
+  color: #ffffff;
+}
+
+.app-encabezado__contenido {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.app-encabezado h1 {
+  font-size: 1.375rem;
+}
+
+.app-encabezado__subtitulo {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.9rem;
 }
 
 .container {
   max-width: 960px;
   margin: 0 auto;
+  padding: 1.25rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding: 1.5rem;
+  }
+}
+
+/* ---------- Tarjeta ---------- */
+
+.tarjeta {
+  background-color: var(--color-superficie);
+  border: 1px solid #e2e8f0;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
   padding: 1.5rem;
 }
 
-h1 {
-  margin-top: 0;
+.tarjeta__encabezado {
+  margin-bottom: 1.25rem;
+}
+
+.tarjeta__encabezado h2 {
+  font-size: 1.2rem;
+}
+
+.tarjeta__descripcion {
+  margin: 0.25rem 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.925rem;
+}
+
+/* ---------- Campos de formulario ---------- */
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.campo__etiqueta {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.campo__input {
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: var(--color-texto);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.campo__input:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2);
+}
+
+.campo--error .campo__input {
+  border-color: var(--color-error);
+}
+
+.campo--error .campo__input:focus {
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.18);
+}
+
+.campo__ayuda {
+  font-size: 0.8rem;
+  color: var(--color-texto-suave);
+}
+
+.campo__mensaje-error {
+  font-size: 0.825rem;
+  color: var(--color-error);
+}
+
+/* ---------- Botones ---------- */
+
+.boton {
+  font: inherit;
+  font-weight: 600;
+  padding: 0.65rem 1.25rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.boton--primario {
+  background-color: var(--color-primario);
+  color: #ffffff;
+}
+
+.boton--primario:hover:not(:disabled) {
+  background-color: var(--color-primario-oscuro);
+}
+
+.boton:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.4);
+  outline-offset: 2px;
+}
+
+.boton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ---------- Mensajes (alertas) ---------- */
+
+.alerta {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  border: 1px solid;
+  margin-bottom: 1.25rem;
+  font-size: 0.925rem;
+}
+
+.alerta ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.alerta--exito {
+  background-color: var(--color-exito-fondo);
+  border-color: var(--color-exito-borde);
+  color: var(--color-exito-texto);
+}
+
+.alerta--error {
+  background-color: var(--color-error-fondo);
+  border-color: var(--color-error-borde);
+  color: var(--color-error);
 }

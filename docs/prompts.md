@@ -132,3 +132,37 @@ Registro de los prompts utilizados con Claude Code, las propuestas recibidas, la
 **Correcciones durante el proceso:**
 - Los nombres de las pruebas parametrizadas se leían mal ("rechaza un producto nombre vacío"); se cambió la plantilla a "responde 400 si se envía …".
 - Una ejecución de diagnóstico interrumpida dejó un proceso `mongod` abierto; se detuvo manualmente.
+
+---
+
+## Prompt 7: HU01, Registrar un producto (frontend)
+
+**Etapa:** 1, HU01
+
+**Prompt (resumen):** Implementar solo el frontend de HU01: formulario con nombre, precio, stock y stock mínimo; validación antes de enviar; POST a `/api/productos`; mensaje de éxito y limpieza del formulario ante 201; mensajes ante 400; aviso ante errores de conexión; evitar envíos duplicados. Interfaz sencilla, moderna y responsive con React y CSS. Pruebas de componentes. Sin modificar el backend, sin otras HU y sin dependencias nuevas.
+
+**Implementación:**
+- `services/api.js`: función `request()` común a toda la app y `crearProducto()`. Convierte cualquier falla en `ApiError` con el código HTTP (`status = 0` si no hubo conexión) y el mensaje del backend.
+- `validations/producto.js`: validación pura con las mismas reglas que el backend (también rechaza decimales en stock) y conversión de texto a número (`aProductoApi`).
+- `components/FormField.jsx`: campo reutilizable (etiqueta, input, ayuda y error) con atributos de accesibilidad (`aria-invalid`, `aria-describedby`). Se reutilizará en los formularios de HU03 y HU04.
+- `components/ProductForm.jsx` + `.css`: formulario con estado, validación, envío y mensajes. Layout en grilla que pasa de 1 a 3 columnas según el ancho.
+- `index.css`: variables de color y estilos compartidos (tarjeta, campos, botones, alertas).
+- `App.jsx`: encabezado de la aplicación y el formulario.
+
+**Decisiones tomadas:**
+- Validación en el frontend para dar respuesta inmediata; el backend sigue siendo la validación definitiva.
+- `noValidate` en el formulario: se usan mensajes propios en lugar de los globos nativos del navegador, para que sean uniformes y se puedan probar.
+- Doble protección contra envíos duplicados: botón deshabilitado y una guarda en `handleSubmit`.
+- Ante un error, los datos ingresados se conservan para que el usuario pueda corregirlos; ante un éxito, el formulario se limpia.
+- Los errores múltiples del backend (unidos con ". ") se muestran como lista.
+- Se agregaron pruebas de `api.js` (no solicitadas explícitamente) porque las pruebas del componente simulan la API: sin ellas, el manejo real de respuestas HTTP y de errores de conexión quedaba sin verificar.
+
+**Verificación:**
+- 24 de 24 pruebas del frontend pasan (18 del formulario, 5 de la API, 1 de App).
+- Verificación de que las pruebas detectan errores: se introdujeron 5 fallas a propósito (aceptar precio 0, no limpiar el formulario, permitir envíos duplicados, no reactivar el botón, aceptar decimales en el stock). Cada una hizo fallar exactamente las pruebas correspondientes; luego se restauró el código original.
+- Prueba de integración real frontend–backend: el preflight de CORS acepta `http://localhost:5173`, y las respuestas 201 y 400 tienen el formato que espera `api.js`.
+- `npm run lint` y `npm run build`: sin errores.
+
+**Correcciones durante el proceso:**
+- El primer intento de verificación de fallas dio resultados inválidos porque PowerShell 5.1 leyó los archivos sin UTF-8 y corrompió los acentos. Se repitió con un script de Node que respeta UTF-8.
+- Se eliminó un `className` duplicado en el campo nombre y se corrigió un comentario del CSS que no coincidía con el diseño (tres columnas, no dos).

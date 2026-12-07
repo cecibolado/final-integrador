@@ -128,6 +128,7 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 - Base de datos de desarrollo: MongoDB Atlas. Las pruebas usan `mongodb-memory-server` (nunca Atlas).
 - Frontend creado con Vite. Estilos con CSS simple, sin librerías de diseño. HTTP con `fetch` nativo.
 - Pruebas: Jest + Supertest (backend), Vitest + Testing Library (frontend).
+- Frontend: las llamadas HTTP pasan por `services/api.js` (función `request` y `ApiError`); la validación de formularios va en `validations/`; los campos usan el componente reutilizable `FormField`. Estilos compartidos en `index.css` y estilos propios de cada componente en su `.css`.
 
 ### API
 

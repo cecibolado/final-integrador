@@ -1,0 +1,31 @@
+/* Estilos del formulario de registro de producto (HU01) */
+
+.formulario-producto {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+/* En pantallas medianas o grandes: el nombre ocupa toda la fila y
+   precio, stock y stock mínimo se ubican en tres columnas */
+@media (min-width: 640px) {
+  .formulario-producto {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .formulario-producto .campo:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.formulario-producto__acciones {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 639px) {
+  .formulario-producto__acciones .boton {
+    width: 100%;
+  }
+}

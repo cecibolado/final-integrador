@@ -1,12 +1,24 @@
+import ProductForm from './components/ProductForm';
+
 /**
  * Componente raíz de la aplicación.
- * A partir de HU01 se incorporan aquí los componentes de cada funcionalidad.
+ * Cada historia de usuario incorpora aquí su componente.
  */
 function App() {
   return (
-    <main className="container">
-      <h1>Control de Stock</h1>
-    </main>
+    <>
+      <header className="app-encabezado">
+        <div className="container app-encabezado__contenido">
+          <h1>Control de Stock</h1>
+          <p className="app-encabezado__subtitulo">Gestión de productos e inventario</p>
+        </div>
+      </header>
+
+      <main className="container">
+        {/* HU01: Registrar un producto */}
+        <ProductForm />
+      </main>
+    </>
   );
 }
 

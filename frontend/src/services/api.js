@@ -2,6 +2,63 @@
  * Capa de acceso a la API del backend.
  *
  * Todas las llamadas HTTP del frontend se centralizan en este archivo.
- * Las funciones para cada historia de usuario se agregan a partir de HU01.
+ * Los componentes no usan fetch directamente: llaman a estas funciones.
  */
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+
+export const MENSAJE_SIN_CONEXION =
+  'No se pudo conectar con el servidor. Verifique que el backend esté en ejecución e intente nuevamente.';
+
+/**
+ * Error de la API con el código HTTP de la respuesta.
+ * status = 0 indica que no hubo respuesta (error de conexión).
+ */
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+/**
+ * Realiza una petición a la API y devuelve el cuerpo de la respuesta.
+ *
+ * - Si no hay conexión con el servidor, lanza ApiError con status 0.
+ * - Si el servidor responde con error (4xx/5xx), lanza ApiError con el
+ *   mensaje que envía el backend en { "error": "..." }.
+ */
+async function request(ruta, opciones = {}) {
+  let respuesta;
+  try {
+    respuesta = await fetch(`${API_URL}${ruta}`, {
+      ...opciones,
+      headers: { 'Content-Type': 'application/json', ...opciones.headers },
+    });
+  } catch {
+    // fetch solo falla así cuando no llega a obtener respuesta (servidor caído, sin red)
+    throw new ApiError(MENSAJE_SIN_CONEXION, 0);
+  }
+
+  // La respuesta podría no ser JSON (por ejemplo, una página de error de un proxy)
+  const datos = await respuesta.json().catch(() => null);
+
+  if (!respuesta.ok) {
+    const mensaje = datos?.error || `Error inesperado del servidor (código ${respuesta.status})`;
+    throw new ApiError(mensaje, respuesta.status);
+  }
+
+  return datos;
+}
+
+/**
+ * HU01: registra un producto.
+ * @param {{ nombre: string, precio: number, stock: number, stockMinimo: number }} producto
+ * @returns {Promise<object>} el producto creado (con su _id)
+ */
+export function crearProducto(producto) {
+  return request('/productos', {
+    method: 'POST',
+    body: JSON.stringify(producto),
+  });
+}

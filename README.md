@@ -8,7 +8,7 @@ Trabajo integrador académico desarrollado de forma incremental con asistencia d
 
 | HU | Funcionalidad | Estado |
 |---|---|---|
-| HU01 | Registrar un producto | Backend implementado · Frontend pendiente |
+| HU01 | Registrar un producto | Implementado (backend y frontend) |
 | HU02 | Consultar productos | Pendiente |
 | HU03 | Registrar una venta | Pendiente |
 | HU04 | Reponer stock | Pendiente |
@@ -53,8 +53,9 @@ ControlStock/
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── components/     # Componentes de cada funcionalidad
+│   │   ├── components/     # Componentes de cada funcionalidad (y sus pruebas)
 │   │   ├── services/       # Llamadas HTTP a la API
+│   │   ├── validations/    # Validación de formularios antes de enviar
 │   │   ├── App.jsx
 │   │   └── main.jsx
 │   └── .env.example
@@ -123,12 +124,16 @@ npm test
 
 # Pruebas de componentes del frontend
 cd frontend
-npm test
+npm test            # modo observación: se re-ejecutan al guardar cambios (salir con q)
+npx vitest run      # una sola ejecución
 ```
 
 | Archivo de pruebas | Cubre |
 |---|---|
-| `backend/tests/integration/productos.test.js` | HU01: Registrar un producto (29 pruebas) |
+| `backend/tests/integration/productos.test.js` | HU01: endpoint `POST /api/productos` (29 pruebas) |
+| `frontend/src/components/ProductForm.test.jsx` | HU01: formulario de registro (18 pruebas) |
+| `frontend/src/services/api.test.js` | Capa de API: respuestas, errores 4xx/5xx y falta de conexión (5 pruebas) |
+| `frontend/src/App.test.jsx` | Renderizado de la aplicación (1 prueba) |
 
 La primera ejecución de las pruebas del backend descarga MongoDB (~780 MB comprimido, ~75 MB una vez instalado) y lo guarda en `backend/node_modules/.cache`. Las ejecuciones siguientes no vuelven a descargarlo.
 
