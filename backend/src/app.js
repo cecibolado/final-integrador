@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const productRoutes = require('./routes/product.routes');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
 
 /**
@@ -16,7 +17,8 @@ app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 // Convierte el body JSON de las peticiones en un objeto (req.body)
 app.use(express.json());
 
-// Rutas de la API (se agregan a partir de HU01)
+// Rutas de la API
+app.use('/api/productos', productRoutes);
 
 // Rutas inexistentes y manejo de errores: siempre al final
 app.use(notFound);

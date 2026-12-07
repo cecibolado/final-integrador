@@ -77,3 +77,31 @@ Registro de los prompts utilizados con Claude Code, las propuestas recibidas, la
 **Aclaración:** `create-vite` (v9.4.0) es la herramienta que genera el proyecto; `vite` (v8.4.1) es la herramienta de compilación instalada en el proyecto. Son paquetes distintos con versiones independientes.
 
 **Decisión:** Se aprobó la Etapa 0.
+
+---
+
+## Prompt 5: HU01, Registrar un producto (backend)
+
+**Etapa:** 1, HU01
+
+**Prompt (resumen):** Implementar `POST /api/productos` en el backend de forma incremental, con estos criterios de aceptación: nombre obligatorio y no vacío, precio > 0, stock ≥ 0, stock mínimo ≥ 0, guardado en MongoDB, respuesta 201 con el producto creado y 400 con mensaje claro ante datos inválidos. Sin frontend, sin otras HU, sin dependencias nuevas.
+
+**Propuesta e implementación de Claude:**
+- `models/Product.js`: esquema Mongoose con tipos, campos obligatorios y reglas. El precio usa un validador propio porque `min` de Mongoose acepta el límite (≥) y se necesita > 0.
+- `validations/product.validation.js`: middleware que valida los tipos exactos antes de llegar a la base de datos. Es necesario porque Mongoose convierte valores automáticamente (por ejemplo, `"10"` → 10, `true` → 1).
+- `services/product.service.js`: crea el producto tomando solo los 4 campos permitidos, de modo que un `_id` u otros campos enviados por el cliente se ignoran.
+- `controllers/product.controller.js`: responde 201 con el producto. Sin try/catch, porque Express 5 deriva los errores de funciones async al manejador central.
+- `routes/product.routes.js`: `POST /` → validación → controlador.
+- `app.js`: monta las rutas en `/api/productos`.
+
+**Decisiones tomadas:**
+- Doble validación: el middleware (tipos y reglas, mensajes claros) y el modelo (última barrera de integridad).
+- Se informan todos los errores de validación juntos en un único mensaje.
+- `nombre` se guarda sin espacios al inicio y al final (`trim`).
+- Valores numéricos enviados como texto se rechazan con 400.
+
+**Verificación:** script temporal con Supertest y MongoDB en memoria: 25 de 25 casos correctos (6 exitosos, 17 de error con 400, verificación de que ningún dato inválido se guardó y validación del modelo).
+
+**Correcciones / desvíos detectados:**
+- El script de verificación se ejecutó desde la raíz del proyecto, por lo que mongodb-memory-server descargó nuevamente MongoDB en una caché global del usuario. Se eliminó esa copia duplicada.
+- El README indicaba una descarga de ~100 MB; el tamaño real es ~780 MB comprimido (~75 MB instalado). Se corrigió.

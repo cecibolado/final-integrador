@@ -8,7 +8,7 @@ Trabajo integrador académico desarrollado de forma incremental con asistencia d
 
 | HU | Funcionalidad | Estado |
 |---|---|---|
-| HU01 | Registrar un producto | Pendiente |
+| HU01 | Registrar un producto | Backend implementado · Frontend pendiente |
 | HU02 | Consultar productos | Pendiente |
 | HU03 | Registrar una venta | Pendiente |
 | HU04 | Reponer stock | Pendiente |
@@ -126,7 +126,7 @@ cd frontend
 npm test
 ```
 
-La primera ejecución de las pruebas del backend descarga un binario de MongoDB (~100 MB) que queda en caché.
+La primera ejecución de las pruebas del backend descarga MongoDB (~780 MB comprimido, ~75 MB una vez instalado) y lo guarda en `backend/node_modules/.cache`. Las ejecuciones siguientes no vuelven a descargarlo.
 
 ## Análisis de código
 
