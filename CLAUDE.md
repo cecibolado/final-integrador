@@ -120,7 +120,10 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 - El campo `__v` de Mongoose se oculta en las respuestas de la API (`toJSON: { versionKey: false }`), pero se conserva en la base de datos.
 - HU01 y HU02 tienen pruebas de integración permanentes (`tests/integration/productos.test.js`), además de las exigidas para HU03, HU04 y HU05.
 - `GET /api/productos` devuelve los productos ordenados alfabéticamente por nombre (collation `es`: sin distinguir mayúsculas ni acentos).
-- Después de registrar un producto, el frontend vuelve a pedir el listado al servidor (en lugar de agregarlo localmente) para evitar duplicados y mostrar siempre los datos reales.
+- Después de registrar un producto o una venta, el frontend vuelve a pedir el listado al servidor (en lugar de modificarlo localmente) para evitar duplicados y mostrar siempre los datos reales.
+- Venta (HU03): body `{ "cantidad": n }` con n entero > 0. Responde 200 con el producto actualizado. Verificación y descuento en una única operación atómica (`findOneAndUpdate` con `stock: { $gte: cantidad }` y `$inc`) para que ventas simultáneas nunca dejen el stock negativo. Orden de validación: id (400) → cantidad (400) → existencia (404) → stock (409).
+- Las validaciones de `:id` y `cantidad` están en `backend/src/validations/stock.validation.js` y en `frontend/src/validations/cantidad.js`, para reutilizarlas en HU04.
+- En el frontend, la venta se hace desde el listado: botón «Vender» por fila (deshabilitado si el stock es 0) que abre `SaleForm` debajo de la fila; solo un formulario abierto a la vez.
 - Los criterios de aceptación de HU01 a HU05 están en Trello y se compartirán al trabajar cada historia.
 
 ### Tecnología
@@ -156,7 +159,13 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 
 - Frontend: ESLint (flat config en `frontend/eslint.config.js`) con reglas recomendadas de JavaScript, `react-hooks` y `react-refresh`. Ejecutar con `npm run lint`.
 
+### Base de datos
+
+- El esquema `Product` no declara índices propios (solo `_id`). Hay pruebas de regresión que lo verifican.
+- Incidente resuelto (HU03): la base por defecto `test` de Atlas tenía un índice único obsoleto `sku_1` (de otro proyecto) que impedía registrar más de un producto (error E11000). Se eliminó con autorización de la autora. Ante un error E11000 sobre un campo que el modelo no tiene, revisar los índices de la colección en Atlas antes de cambiar el código.
+
 ## 13. Pendientes antes de la entrega final
 
 - [ ] **Revisar advertencias de `npm audit` en el backend.** 19 advertencias de severidad moderada (detectadas en la Etapa 0, 2026-12-06), todas en dependencias de desarrollo: `glob` (<=14.0.5) y `minimatch` (7.0.0 - 11.0.7), usadas internamente por Jest. No afectan al código de producción (`npm audit --omit=dev` reporta 0). **No ejecutar `npm audit fix --force`** sin evaluar antes el impacto: puede cambiar Jest a una versión incompatible. Verificar si una actualización normal de Jest las resuelve.
 - [ ] **Revisar el ajuste de compatibilidad driver MongoDB / Jest.** En `backend/tests/setup.js` se pasa `{ runtimeAdapters: { os } }` a `mongoose.connect` porque el driver de MongoDB ≥ 7.6 falla dentro de Jest (problema conocido NODE-7832: el `import('os')` dinámico es bloqueado por el entorno de Jest y la conexión se rechaza con "Missing required sub-document 'driver'"). Solo afecta a las pruebas. Si una versión futura del driver corrige el problema, el ajuste puede quitarse.
+- [ ] **Base de datos propia en Atlas (decisión de la autora).** La URI del `.env` no indica nombre de base, por lo que se usa `test`, compartida con proyectos anteriores del mismo cluster. Se recomienda agregar un nombre (por ejemplo `/controlstock`) en el `.env`; la base nueva empezaría vacía.

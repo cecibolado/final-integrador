@@ -206,3 +206,66 @@ Registro de los prompts utilizados con Claude Code, las propuestas recibidas, la
 **Observaciones:**
 - Se detectó que `backend/.env.example` (versionado) contiene `MONGODB_URI=mongodb+srv:` en lugar del valor vacío original. No contiene credenciales y se revisó el historial de Git: ningún commit incluye una URI con usuario o contraseña. Se dejó sin modificar a la espera de la decisión de la autora.
 - **Corrección posterior:** a pedido de la autora, se corrigió `backend/.env.example` dejando `MONGODB_URI=` vacío como marcador de posición (se conservaron `PORT=3000` y `CLIENT_URL=http://localhost:5173`). Se verificó que el `.env` real sigue ignorado por Git, que nunca fue versionado y que no hay credenciales en el repositorio ni en su historial.
+
+---
+
+## Prompt 9: HU03, Registrar una venta (backend y frontend)
+
+**Etapa:** 3, HU03
+
+**Prompt (resumen):** Implementar `POST /api/productos/:id/venta` con body `{ cantidad }`: validar entero positivo, verificar que el producto exista y que haya stock, descontar el stock y evitar ventas por encima del stock incluso con solicitudes simultáneas (200, 400, 404, 409). En el frontend, registrar la venta desde el listado, con mensajes, actualización automática del listado y protección contra envíos repetidos. Pruebas de backend y frontend. Sin modificar HU01 ni HU02 más allá de lo necesario.
+
+**Implementación (backend):**
+- `validations/stock.validation.js`: `validarIdProducto` (ObjectId válido → si no, 400) y `validarCantidad` (entero > 0 → si no, 400). Reutilizables en HU04.
+- `registrarVenta(id, cantidad)` en el servicio: un único `findOneAndUpdate({ _id, stock: { $gte: cantidad } }, { $inc: { stock: -cantidad } })`. Si no actualiza nada, consulta el producto para distinguir 404 (no existe) de 409 (stock insuficiente, con el stock disponible en el mensaje).
+- `vender` en el controlador (200 con el producto actualizado) y `router.post('/:id/venta', validarIdProducto, validarCantidad, vender)`.
+- `venta.test.js`: 20 pruebas de integración.
+
+**Implementación (frontend):**
+- `registrarVenta(id, cantidad)` en `api.js`, que reutiliza `request()` y `ApiError`.
+- `validations/cantidad.js`: `validarCantidad(valor, { maximo })`, reutilizable en HU04.
+- `components/SaleForm.jsx`: formulario de venta con `FormField` (de HU01), validación contra el stock visible, mensajes de error del servidor y guarda contra envíos duplicados.
+- `ProductList.jsx`: columna «Acciones» con botón «Vender» por fila (deshabilitado con stock 0), formulario debajo de la fila, un solo formulario abierto a la vez y mensaje de confirmación. Nueva prop `onVentaRegistrada`.
+- `App.jsx`: `onVentaRegistrada={recargar}`.
+- Estilos: `boton--secundario` y `boton--chico` en `index.css`; formulario de venta y columna de acciones en `ProductList.css`, incluida la vista para pantallas angostas.
+
+**Decisiones tomadas:**
+- **Operación atómica para la concurrencia:** se descartó "leer → comparar → guardar" porque dos ventas simultáneas pueden leer el mismo stock y ambas "ver" unidades suficientes. Se comprobó experimentalmente (ver Verificación).
+- **404 frente a 409:** cuando la operación atómica no actualiza nada se hace una segunda consulta para responder el código correcto. Esa consulta es solo informativa: la decisión de vender ya fue tomada de forma atómica.
+- **Id inválido = 400 y no 404:** un id mal formado es un pedido incorrecto, no un producto inexistente.
+- **Respuesta 200 con el producto actualizado:** el frontend muestra el stock restante en la confirmación.
+- **Validación del máximo en el frontend:** se compara con el stock visible para avisar antes de enviar; el backend sigue siendo quien decide (409 si otro usuario vendió antes).
+- **Venta desde la fila del listado:** se reutilizan los datos ya visibles y no se necesita un selector de productos.
+- **Cambios en HU01/HU02 limitados a la integración:** `ProductList` recibe una prop nueva y una columna; 2 pruebas de HU02 se actualizaron solo para incluir la columna «Acciones» (no cambió lo que verifican).
+
+**Verificación:**
+- Backend: 55 de 55 pruebas (productos 35 + venta 20).
+- Frontend: 71 de 71 pruebas (App 7, api 12, ProductForm 20, ProductList 16, SaleForm 16), sin advertencias `act(...)`.
+- **Demostración de la concurrencia:** se reemplazó temporalmente el servicio por la versión ingenua (leer → comparar → guardar). En 3 de 3 ejecuciones, las 10 ventas simultáneas sobre un stock de 5 fueron **todas aceptadas** (200 ×10) y la prueba falló. Con la operación atómica se aceptan exactamente 5 y se rechazan 5.
+- Verificación de que las pruebas detectan errores: 6 fallas en el frontend (no recargar, envíos duplicados, aceptar 0, no controlar el máximo, no avisar el éxito, permitir vender sin stock) y 2 en el backend (aceptar 0, no validar el id). Todas fueron detectadas y los archivos se restauraron idénticos.
+- Prueba HTTP real: preflight CORS 204; venta 2 de 5 → 200 (stock 3); 10 de 3 → 409; 0 → 400; id inexistente → 404; id mal formado → 400; 20 ventas simultáneas sobre stock 3 → 3 aceptadas, 17 rechazadas, stock final 0.
+- `npm run lint`, `npm run build` y `node --check` (backend): sin errores.
+
+---
+
+## Prompt 10: Error E11000 al registrar productos (índice `sku_1` obsoleto en Atlas)
+
+**Etapa:** 3, revisión de HU03 (incidente en el entorno)
+
+**Prompt (resumen):** Al registrar un producto desde el frontend, el backend mostraba `MongoServerError: E11000 duplicate key error collection: test.products index: sku_1 dup key: { sku: null }`, aunque el modelo no tiene campo `sku`. Investigar la causa, proponer la corrección, agregar pruebas y no realizar operaciones destructivas en Atlas sin autorización.
+
+**Investigación:**
+- `sku` no aparece en el código ni en ningún commit del historial. El esquema `Product` no declara índices.
+- La URI del `.env` no indica un nombre de base, por lo que Mongoose usa la base por defecto `test`.
+- Inspección de solo lectura en Atlas: `test.products` tenía los índices `_id_` y `sku_1` (`unique: true`, `background: true`), y 1 documento sin campo `sku`.
+- **Causa:** el índice único trata el campo ausente como `null`. El primer producto ocupó ese valor y cualquier producto nuevo era rechazado como duplicado.
+- **Origen:** la opción `background: true` la agregaban versiones antiguas de Mongoose (< 6). Lo más probable es que otro proyecto anterior, con un modelo `Product` y `sku` único, haya usado el mismo cluster y la base `test`. Mongoose 9 no elimina índices que no están en el esquema.
+
+**Correcciones:**
+- Se agregaron 3 pruebas de regresión en `productos.test.js`: registro de 5 productos seguidos, esquema sin índices propios y colección solo con `_id_`. Se comprobó que fallan con el mismo error exacto (`E11000 … sku_1 dup key: { sku: null }`) si se agrega un `sku` único al modelo.
+- **Con autorización expresa de la autora**, se eliminó solo el índice `sku_1` de `test.products` con un script que verificaba cada paso y se detenía ante cualquier diferencia: estado inicial (2 índices, 1 documento) → `dropIndex('sku_1')` → solo queda `_id_` sin cambios, mismos documentos → inserción de 2 productos temporales (`__verificacion_1` y `__verificacion_2`) sin error y su eliminación por `_id` exacto → verificación final.
+- No se modificaron la colección, los documentos existentes, el índice `_id_`, los archivos `.env` ni el código de la aplicación.
+
+**Recomendación pendiente (decisión de la autora):** indicar una base de datos propia en la URI del `.env` (por ejemplo `/controlstock`) para no compartir la base `test` con otros proyectos.
+
+**Resultados:** backend 58 de 58, frontend 71 de 71; lint, build y `node --check` sin errores.

@@ -159,6 +159,33 @@ describe('POST /api/productos (HU01: Registrar un producto)', () => {
     });
   });
 
+  describe('Registro de varios productos (regresión del error E11000 por índice sku_1)', () => {
+    it('registra varios productos seguidos sin errores de clave duplicada', async () => {
+      const nombres = ['Yerba', 'Café', 'Azúcar', 'Té', 'Harina'];
+
+      for (const nombre of nombres) {
+        const res = await registrar({ ...productoValido, nombre });
+        expect(res.status).toBe(201);
+      }
+
+      expect(await Product.countDocuments()).toBe(nombres.length);
+    });
+
+    it('el esquema no declara índices propios (ninguno único que pueda bloquear registros)', () => {
+      // schema.indexes() lista los índices definidos en el modelo (además de _id)
+      expect(Product.schema.indexes()).toEqual([]);
+    });
+
+    it('la colección solo tiene el índice _id que crea MongoDB', async () => {
+      await registrar(productoValido);
+      await Product.init(); // espera a que Mongoose termine de crear los índices del modelo
+
+      const indices = await Product.collection.indexes();
+
+      expect(indices.map((i) => i.name)).toEqual(['_id_']);
+    });
+  });
+
   describe('Validaciones del modelo (segunda barrera)', () => {
     it('el modelo rechaza datos inválidos aunque no pasen por la API', async () => {
       await expect(

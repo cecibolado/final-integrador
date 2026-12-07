@@ -40,7 +40,7 @@ El campo interno `__v` (control de versiones de Mongoose) se guarda en la base d
 |---|---|---|---|
 | HU01 | POST | `/api/productos` | Implementado |
 | HU02 | GET | `/api/productos` | Implementado |
-| HU03 | POST | `/api/productos/:id/venta` | Pendiente |
+| HU03 | POST | `/api/productos/:id/venta` | Implementado |
 | HU04 | POST | `/api/productos/:id/reposicion` | Pendiente |
 | HU05 | GET | `/api/productos/stock-bajo` | Pendiente |
 
@@ -150,3 +150,63 @@ Si ocurre un problema con la base de datos, el detalle interno no se expone al c
 ```json
 { "error": "Error interno del servidor" }
 ```
+
+---
+
+### POST `/api/productos/:id/venta`: Registrar una venta (HU03)
+
+Descuenta del stock del producto la cantidad vendida. No se guarda historial de ventas.
+
+**Parámetro de ruta:** `id`, el `_id` del producto (24 caracteres hexadecimales).
+
+**Body:**
+
+```json
+{ "cantidad": 3 }
+```
+
+| Campo | Tipo | Obligatorio | Regla |
+|---|---|---|---|
+| `cantidad` | number | Sí | Entero mayor que 0 y menor o igual al stock disponible |
+
+- Se puede vender exactamente todo el stock (queda en 0).
+- Los demás campos del body se ignoran.
+
+**Respuesta exitosa: `200 OK`**
+
+Devuelve el producto con el stock ya actualizado:
+
+```json
+{
+  "_id": "6b15f65b1e3b68c578865a8d",
+  "nombre": "Yerba",
+  "precio": 1500,
+  "stock": 7,
+  "stockMinimo": 3
+}
+```
+
+**Errores**
+
+| Código | Situación | Mensaje |
+|---|---|---|
+| 400 | `id` con formato inválido | `El id del producto no es válido` |
+| 400 | Cantidad ausente, no entera, ≤ 0 o no numérica | `La cantidad debe ser un número entero mayor que cero` |
+| 400 | Sin body o body que no es un objeto | `Debe enviar la cantidad en formato JSON` |
+| 404 | No existe un producto con ese `id` | `El producto no existe` |
+| 409 | La cantidad supera el stock disponible | `Stock insuficiente: se intentó vender 6 y hay 5 disponibles` |
+
+Las validaciones se aplican en este orden: `id`, luego cantidad, luego existencia del producto y stock.
+
+**Ventas simultáneas**
+
+La verificación del stock y el descuento se realizan en una única operación atómica de MongoDB:
+
+```js
+Product.findOneAndUpdate(
+  { _id: id, stock: { $gte: cantidad } },  // condición: existe y hay stock suficiente
+  { $inc: { stock: -cantidad } }           // descuento
+)
+```
+
+Si varias ventas llegan al mismo tiempo, MongoDB las aplica de a una y la condición se evalúa con el stock real en cada caso. El stock nunca queda negativo: las ventas que ya no tienen stock suficiente reciben `409`.

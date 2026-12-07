@@ -173,6 +173,21 @@ h2 {
   background-color: var(--color-primario-oscuro);
 }
 
+.boton--secundario {
+  background-color: #ffffff;
+  color: var(--color-primario);
+  border: 1px solid var(--color-primario);
+}
+
+.boton--secundario:hover:not(:disabled) {
+  background-color: #f0fdfa;
+}
+
+.boton--chico {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
+}
+
 .boton:focus-visible {
   outline: 3px solid rgba(15, 118, 110, 0.4);
   outline-offset: 2px;

@@ -1,16 +1,23 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import { obtenerProductos, crearProducto, ApiError, MENSAJE_SIN_CONEXION } from './services/api';
+import {
+  obtenerProductos,
+  crearProducto,
+  registrarVenta,
+  ApiError,
+  MENSAJE_SIN_CONEXION,
+} from './services/api';
 
 /**
  * Pruebas de App: verifican que los componentes funcionen juntos
- * (formulario de HU01 + listado de HU02) con la API simulada.
+ * (formulario de HU01 + listado de HU02 + ventas de HU03) con la API simulada.
  */
 vi.mock('./services/api', async (importOriginal) => ({
   ...(await importOriginal()),
   obtenerProductos: vi.fn(),
   crearProducto: vi.fn(),
+  registrarVenta: vi.fn(),
 }));
 
 const yerba = { _id: '1', nombre: 'Yerba', precio: 1500, stock: 10, stockMinimo: 3 };
@@ -19,6 +26,7 @@ const cafe = { _id: '2', nombre: 'Café', precio: 4200, stock: 5, stockMinimo: 2
 beforeEach(() => {
   obtenerProductos.mockReset();
   crearProducto.mockReset();
+  registrarVenta.mockReset();
 });
 
 describe('App', () => {
@@ -91,5 +99,48 @@ describe('App', () => {
 
     expect(await screen.findByText('El precio debe ser un número mayor que cero')).toBeInTheDocument();
     expect(obtenerProductos).toHaveBeenCalledTimes(1);
+  });
+
+  // Celda de stock de la fila de un producto (3ª columna)
+  const celdaStock = (nombre) =>
+    within(screen.getByRole('cell', { name: nombre }).closest('tr')).getAllByRole('cell')[2];
+
+  async function venderDesdeElListado(user, nombre, cantidad) {
+    await user.click(screen.getByRole('button', { name: `Vender ${nombre}` }));
+    await user.type(screen.getByLabelText('Cantidad a vender'), cantidad);
+    await user.click(screen.getByRole('button', { name: 'Confirmar venta' }));
+  }
+
+  it('actualiza el stock del listado después de una venta exitosa (HU03)', async () => {
+    // 1ª carga: stock 10. Después de vender 3, el servidor devuelve stock 7.
+    obtenerProductos.mockResolvedValueOnce([yerba]).mockResolvedValueOnce([{ ...yerba, stock: 7 }]);
+    registrarVenta.mockResolvedValue({ ...yerba, stock: 7 });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('cell', { name: 'Yerba' });
+    expect(celdaStock('Yerba')).toHaveTextContent('10');
+
+    await venderDesdeElListado(user, 'Yerba', '3');
+
+    expect(await screen.findByText(/Venta registrada: 3 unidades de «Yerba»/)).toBeInTheDocument();
+    await vi.waitFor(() => expect(celdaStock('Yerba')).toHaveTextContent('7'));
+    expect(registrarVenta).toHaveBeenCalledWith('1', 3);
+    expect(obtenerProductos).toHaveBeenCalledTimes(2);
+  });
+
+  it('no vuelve a pedir el listado si la venta falla (HU03)', async () => {
+    obtenerProductos.mockResolvedValue([yerba]);
+    registrarVenta.mockRejectedValue(
+      new ApiError('Stock insuficiente: se intentó vender 3 y hay 2 disponibles', 409)
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole('cell', { name: 'Yerba' });
+
+    await venderDesdeElListado(user, 'Yerba', '3');
+
+    expect(await screen.findByText(/Stock insuficiente/)).toBeInTheDocument();
+    expect(obtenerProductos).toHaveBeenCalledTimes(1);
+    expect(celdaStock('Yerba')).toHaveTextContent('10');
   });
 });

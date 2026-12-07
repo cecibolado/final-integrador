@@ -10,7 +10,7 @@ Trabajo integrador académico desarrollado de forma incremental con asistencia d
 |---|---|---|
 | HU01 | Registrar un producto | Implementado (backend y frontend) |
 | HU02 | Consultar productos | Implementado (backend y frontend) |
-| HU03 | Registrar una venta | Pendiente |
+| HU03 | Registrar una venta | Implementado (backend y frontend) |
 | HU04 | Reponer stock | Pendiente |
 | HU05 | Consultar productos con stock bajo | Pendiente |
 
@@ -133,10 +133,12 @@ npx vitest run      # una sola ejecución
 | Archivo de pruebas | Cubre |
 |---|---|
 | `backend/tests/integration/productos.test.js` | HU01 `POST /api/productos` (29) y HU02 `GET /api/productos` (6): 35 pruebas |
+| `backend/tests/integration/venta.test.js` | HU03 `POST /api/productos/:id/venta`: casos válidos, 400, 404, 409 y ventas simultáneas (20 pruebas) |
 | `frontend/src/components/ProductForm.test.jsx` | HU01: formulario de registro (20 pruebas) |
-| `frontend/src/components/ProductList.test.jsx` | HU02: listado en sus estados de carga, error, vacío y con datos (9 pruebas) |
-| `frontend/src/services/api.test.js` | Capa de API: respuestas, errores 4xx/5xx y falta de conexión (8 pruebas) |
-| `frontend/src/App.test.jsx` | Integración formulario + listado: carga inicial, error y actualización sin duplicados (5 pruebas) |
+| `frontend/src/components/ProductList.test.jsx` | HU02: estados del listado (9) y HU03: acción «Vender» (7): 16 pruebas |
+| `frontend/src/components/SaleForm.test.jsx` | HU03: formulario de venta (16 pruebas) |
+| `frontend/src/services/api.test.js` | Capa de API: respuestas, errores 4xx/5xx y falta de conexión (12 pruebas) |
+| `frontend/src/App.test.jsx` | Integración: carga inicial, error, actualización tras registrar y tras vender (7 pruebas) |
 
 La primera ejecución de las pruebas del backend descarga MongoDB (~780 MB comprimido, ~75 MB una vez instalado) y lo guarda en `backend/node_modules/.cache`. Las ejecuciones siguientes no vuelven a descargarlo.
 

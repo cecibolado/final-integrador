@@ -1,16 +1,45 @@
+import { Fragment, useState } from 'react';
+import SaleForm from './SaleForm';
 import { formatearPrecio } from '../utils/formato';
 import './ProductList.css';
 
+// Cantidad de columnas de la tabla (para que el formulario de venta ocupe toda la fila)
+const COLUMNAS = 5;
+
 /**
  * HU02: listado de productos.
+ * HU03: acción «Vender» en cada fila.
  *
- * Es un componente de presentación: no pide los datos, los recibe por
- * props (desde App, que usa el hook useProductos). Así es simple de
- * probar: basta con pasarle distintos estados.
+ * Los datos de productos llegan por props (desde App, que usa el hook
+ * useProductos). El componente solo maneja estado de la interfaz:
+ * qué formulario de venta está abierto y el mensaje de confirmación.
  *
  * Muestra uno de cuatro estados: cargando, error, vacío o la tabla.
+ *
+ * Props:
+ *   - productos, cargando, error: estado del listado.
+ *   - onVentaRegistrada (opcional): se llama tras una venta exitosa,
+ *     para que App vuelva a pedir el listado actualizado.
  */
-function ProductList({ productos, cargando, error }) {
+function ProductList({ productos, cargando, error, onVentaRegistrada }) {
+  // _id del producto cuyo formulario de venta está abierto (solo uno a la vez)
+  const [ventaAbiertaId, setVentaAbiertaId] = useState(null);
+  const [mensajeVenta, setMensajeVenta] = useState(null);
+
+  function alternarVenta(id) {
+    setMensajeVenta(null);
+    setVentaAbiertaId((actual) => (actual === id ? null : id));
+  }
+
+  function handleVentaRegistrada(producto, cantidad) {
+    const unidades = cantidad === 1 ? 'unidad' : 'unidades';
+    setMensajeVenta(
+      `Venta registrada: ${cantidad} ${unidades} de «${producto.nombre}». Stock restante: ${producto.stock}.`
+    );
+    setVentaAbiertaId(null);
+    onVentaRegistrada?.(producto);
+  }
+
   let contenido;
 
   if (cargando) {
@@ -42,24 +71,55 @@ function ProductList({ productos, cargando, error }) {
               <th scope="col" className="listado__numero">Precio</th>
               <th scope="col" className="listado__numero">Stock</th>
               <th scope="col" className="listado__numero">Stock mínimo</th>
+              <th scope="col" className="listado__acciones">Acciones</th>
             </tr>
           </thead>
           <tbody>
-            {productos.map((producto) => (
-              // key: identificador único que React usa para distinguir cada fila
-              <tr key={producto._id}>
-                <td data-label="Nombre">{producto.nombre}</td>
-                <td data-label="Precio" className="listado__numero">
-                  {formatearPrecio(producto.precio)}
-                </td>
-                <td data-label="Stock" className="listado__numero">
-                  {producto.stock}
-                </td>
-                <td data-label="Stock mínimo" className="listado__numero">
-                  {producto.stockMinimo}
-                </td>
-              </tr>
-            ))}
+            {productos.map((producto) => {
+              const ventaAbierta = ventaAbiertaId === producto._id;
+              const sinStock = producto.stock === 0;
+              return (
+                // Fragment agrupa la fila del producto y la fila del formulario sin agregar HTML extra
+                <Fragment key={producto._id}>
+                  <tr>
+                    <td data-label="Nombre">{producto.nombre}</td>
+                    <td data-label="Precio" className="listado__numero">
+                      {formatearPrecio(producto.precio)}
+                    </td>
+                    <td data-label="Stock" className="listado__numero">
+                      {producto.stock}
+                    </td>
+                    <td data-label="Stock mínimo" className="listado__numero">
+                      {producto.stockMinimo}
+                    </td>
+                    <td data-label="Acciones" className="listado__acciones">
+                      <button
+                        type="button"
+                        className="boton boton--secundario boton--chico"
+                        onClick={() => alternarVenta(producto._id)}
+                        disabled={sinStock}
+                        aria-expanded={ventaAbierta}
+                        aria-label={`Vender ${producto.nombre}`}
+                        title={sinStock ? 'Sin stock disponible' : undefined}
+                      >
+                        Vender
+                      </button>
+                    </td>
+                  </tr>
+                  {ventaAbierta && (
+                    <tr className="listado__fila-venta">
+                      <td colSpan={COLUMNAS}>
+                        <SaleForm
+                          producto={producto}
+                          onVentaRegistrada={handleVentaRegistrada}
+                          onCancelar={() => setVentaAbiertaId(null)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -76,6 +136,11 @@ function ProductList({ productos, cargando, error }) {
           </span>
         )}
       </header>
+      {mensajeVenta && (
+        <div className="alerta alerta--exito" role="status">
+          {mensajeVenta}
+        </div>
+      )}
       {contenido}
     </section>
   );

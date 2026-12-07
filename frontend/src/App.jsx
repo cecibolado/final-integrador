@@ -8,8 +8,9 @@ import { useProductos } from './hooks/useProductos';
  *
  * App es dueño del listado de productos (useProductos) y lo comparte:
  * - ProductList lo muestra.
- * - ProductForm avisa cuando registra un producto, y App vuelve a pedir
- *   el listado al servidor para mostrarlo actualizado.
+ * - ProductForm avisa cuando registra un producto, y ProductList cuando
+ *   registra una venta: en ambos casos App vuelve a pedir el listado al
+ *   servidor para mostrarlo actualizado.
  */
 function App() {
   const { productos, cargando, error, recargar } = useProductos();
@@ -27,8 +28,13 @@ function App() {
         {/* HU01: Registrar un producto */}
         <ProductForm onProductoCreado={recargar} />
 
-        {/* HU02: Consultar productos */}
-        <ProductList productos={productos} cargando={cargando} error={error} />
+        {/* HU02: Consultar productos · HU03: Registrar una venta (desde el listado) */}
+        <ProductList
+          productos={productos}
+          cargando={cargando}
+          error={error}
+          onVentaRegistrada={recargar}
+        />
       </main>
     </>
   );

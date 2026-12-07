@@ -70,3 +70,16 @@ export function crearProducto(producto) {
 export function obtenerProductos() {
   return request('/productos');
 }
+
+/**
+ * HU03: registra la venta de un producto (descuenta del stock).
+ * @param {string} id - _id del producto
+ * @param {number} cantidad - unidades vendidas (entero > 0)
+ * @returns {Promise<object>} el producto con el stock actualizado
+ */
+export function registrarVenta(id, cantidad) {
+  return request(`/productos/${encodeURIComponent(id)}/venta`, {
+    method: 'POST',
+    body: JSON.stringify({ cantidad }),
+  });
+}
