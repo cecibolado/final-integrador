@@ -6,13 +6,15 @@ import {
   crearProducto,
   registrarVenta,
   reponerStock,
+  obtenerProductosStockBajo,
   ApiError,
   MENSAJE_SIN_CONEXION,
 } from './services/api';
 
 /**
  * Pruebas de App: verifican que los componentes funcionen juntos
- * (formulario de HU01 + listado de HU02 + ventas de HU03 + reposición de HU04)
+ * (formulario de HU01 + listado de HU02 + ventas de HU03 + reposición de HU04
+ * + stock bajo de HU05)
  * con la API simulada.
  */
 vi.mock('./services/api', async (importOriginal) => ({
@@ -21,6 +23,7 @@ vi.mock('./services/api', async (importOriginal) => ({
   crearProducto: vi.fn(),
   registrarVenta: vi.fn(),
   reponerStock: vi.fn(),
+  obtenerProductosStockBajo: vi.fn(),
 }));
 
 const yerba = { _id: '1', nombre: 'Yerba', precio: 1500, stock: 10, stockMinimo: 3 };
@@ -31,6 +34,8 @@ beforeEach(() => {
   crearProducto.mockReset();
   registrarVenta.mockReset();
   reponerStock.mockReset();
+  // HU05: por defecto no hay productos con stock bajo
+  obtenerProductosStockBajo.mockReset().mockResolvedValue([]);
 });
 
 describe('App', () => {
@@ -183,5 +188,21 @@ describe('App', () => {
     expect(await screen.findByText(/El producto no existe/)).toBeInTheDocument();
     expect(obtenerProductos).toHaveBeenCalledTimes(1);
     expect(celdaStock('Yerba')).toHaveTextContent('10');
+  });
+
+  it('actualiza los productos con stock bajo después de una venta (HU05)', async () => {
+    // Vender 8 deja Yerba con stock 2, por debajo del mínimo (3)
+    obtenerProductos.mockResolvedValueOnce([yerba]).mockResolvedValueOnce([{ ...yerba, stock: 2 }]);
+    obtenerProductosStockBajo.mockResolvedValueOnce([]).mockResolvedValueOnce([{ ...yerba, stock: 2 }]);
+    registrarVenta.mockResolvedValue({ ...yerba, stock: 2 });
+    const user = userEvent.setup();
+    render(<App />);
+    const seccion = screen.getByRole('region', { name: 'Productos con stock bajo' });
+    expect(await within(seccion).findByText(/No hay alertas/)).toBeInTheDocument();
+
+    await venderDesdeElListado(user, 'Yerba', '8');
+
+    expect(await within(seccion).findByRole('cell', { name: 'Yerba' })).toBeInTheDocument();
+    expect(obtenerProductosStockBajo).toHaveBeenCalledTimes(2);
   });
 });

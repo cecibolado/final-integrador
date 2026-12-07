@@ -51,7 +51,7 @@ Las historias y sus criterios de aceptación están documentados en el tablero d
 - No permitir vender más unidades que las disponibles.
 - Una venta válida debe descontar el stock.
 - Una reposición válida debe incrementar el stock.
-- Los productos con stock bajo son aquellos cuyo stock actual es menor que el stock mínimo.
+- Los productos con stock bajo son aquellos cuyo stock actual es menor o igual que el stock mínimo (`stock <= stockMinimo`). Criterio confirmado por la autora al implementar HU05; antes figuraba como «menor que».
 - Los errores deben manejarse con respuestas HTTP apropiadas.
 
 ## 6. Organización del desarrollo
@@ -123,6 +123,7 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 - Después de registrar un producto, una venta o una reposición, el frontend vuelve a pedir el listado al servidor (en lugar de modificarlo localmente) para evitar duplicados y mostrar siempre los datos reales.
 - Venta (HU03): body `{ "cantidad": n }` con n entero > 0. Responde 200 con el producto actualizado. Verificación y descuento en una única operación atómica (`findOneAndUpdate` con `stock: { $gte: cantidad }` y `$inc`) para que ventas simultáneas nunca dejen el stock negativo. Orden de validación: id (400) → cantidad (400) → existencia (404) → stock (409).
 - Reposición (HU04): body `{ "cantidad": n }` con n entero > 0, sin máximo. Responde 200 con el producto actualizado o 404 si no existe. Incremento atómico con `$inc` (suma, no reemplaza; las operaciones simultáneas no se pierden). Se puede reponer un producto con stock 0.
+- Stock bajo (HU05): `GET /api/productos/stock-bajo` responde 200 con los productos que cumplen `stock <= stockMinimo` (array vacío si no hay alertas), ordenados por nombre como el listado general. El filtro lo hace MongoDB con `$expr: { $lte: ['$stock', '$stockMinimo'] }` (compara dos campos del mismo documento). En el frontend, sección «Productos con stock bajo» (`LowStockList`, hook `useStockBajo`) debajo del listado; se vuelve a pedir después de registrar un producto, una venta o una reposición.
 - Las validaciones de `:id` y `cantidad` están en `backend/src/validations/stock.validation.js` y en `frontend/src/validations/cantidad.js`, compartidas por HU03 y HU04.
 - En el frontend, la venta y la reposición se hacen desde el listado: botones «Vender» (deshabilitado si el stock es 0) y «Reponer stock» (siempre habilitado) por fila, que abren `SaleForm` o `RestockForm` debajo de la fila. Solo un formulario abierto a la vez, sea de venta o de reposición.
 - Los criterios de aceptación de HU01 a HU05 están en Trello y se compartirán al trabajar cada historia.
@@ -147,7 +148,7 @@ Priorizar un desarrollo ordenado, funcional, seguro y comprensible. No avanzar a
 | HU05 | GET | `/api/productos/stock-bajo` | 200 | 500 |
 
 - Formato de error uniforme: `{ "error": "mensaje" }`.
-- Stock bajo: `stock < stockMinimo` (estrictamente menor).
+- Stock bajo: `stock <= stockMinimo` (menor o igual; un producto con stock igual al mínimo ya genera alerta).
 - La ruta `/stock-bajo` se declara antes que `/:id`.
 
 ### Git

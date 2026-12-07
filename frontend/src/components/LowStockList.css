@@ -1,0 +1,13 @@
+/* Estilos propios de la sección de stock bajo (HU05).
+   La tabla usa los estilos del listado general (ProductList.css). */
+
+/* Borde lateral de advertencia para identificar la sección */
+.stock-bajo {
+  border-left: 4px solid #d97706;
+}
+
+/* El stock actual se resalta porque es el dato que genera la alerta */
+.listado__tabla .stock-bajo__stock {
+  color: #b45309;
+  font-weight: 600;
+}

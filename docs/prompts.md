@@ -304,3 +304,38 @@ Registro de los prompts utilizados con Claude Code, las propuestas recibidas, la
 - Verificación de que las pruebas detectan errores: 3 fallas en el backend (reemplazar con `$set`, leer → sumar → guardar, `upsert`) y 5 en el frontend (no recargar, aplicar el máximo de la venta, envíos duplicados, deshabilitar sin stock, avisar como venta). Todas fueron detectadas y los archivos se restauraron idénticos.
 - Prueba HTTP real: preflight CORS 204; reponer 10 sobre stock 0 → 200 (10); reponer 5 → 15; -1 → 400; id inexistente → 404; id mal formado → 400; 20 reposiciones de 2 y 10 ventas de 1 simultáneas sobre 15 → todas 200, stock final 45 (correcto).
 - `npm run lint`, `npm run build` y `node --check` (backend): sin errores.
+
+---
+
+## Prompt 12: HU05, Consultar productos con stock bajo (backend y frontend)
+
+**Etapa:** 5, HU05
+
+**Prompt (resumen):** Implementar un endpoint GET para consultar los productos con stock bajo, considerando stock bajo cuando `stock <= stockMinimo`, con el filtrado hecho en MongoDB. En el frontend, una sección identificable «Productos con stock bajo» con nombre, precio, stock actual y stock mínimo; un mensaje claro si no hay alertas, y actualización tras ventas y reposiciones. Solo pruebas esenciales, sin dependencias nuevas, sin refactorizaciones ni mejoras opcionales.
+
+**Revisión de Claude antes de implementar:** el CLAUDE.md decía `stock < stockMinimo` (estrictamente menor), tanto en las reglas de negocio como en las decisiones confirmadas. Se aplicó el criterio del prompt (`<=`), se actualizó el CLAUDE.md y se informó la diferencia a la autora.
+
+**Implementación (backend):**
+- `listarStockBajo()` en el servicio: `Product.find({ $expr: { $lte: ['$stock', '$stockMinimo'] } })`, ordenado por nombre con collation `es`.
+- `listarStockBajo` en el controlador (200) y `router.get('/stock-bajo', ...)`, declarada antes de las rutas con `:id`.
+- `stockBajo.test.js`: 4 pruebas de integración.
+
+**Implementación (frontend):**
+- `obtenerProductosStockBajo()` en `api.js`.
+- `hooks/useStockBajo.js`: mismo patrón que `useProductos`.
+- `components/LowStockList.jsx` y `.css`: componente de presentación con los estados cargando, error, sin alertas y tabla. Reutiliza los estilos de tabla del listado; agrega un borde de advertencia y resalta el stock actual.
+- `App.jsx`: `actualizarDatos()` vuelve a pedir el listado y el stock bajo después de registrar un producto, una venta o una reposición.
+
+**Decisiones tomadas:**
+- **Filtrar en MongoDB con `$expr`:** la condición compara dos campos del mismo documento, algo que un filtro común (`{ stock: { $lte: 5 } }`) no permite.
+- **Actualizar también al registrar un producto:** un producto nuevo puede crearse con stock bajo (por ejemplo, stock 2 y mínimo 5).
+- **Sección debajo del listado:** no cambia la posición del formulario ni del listado de historias anteriores.
+- **Hook propio (`useStockBajo`)** en lugar de generalizar `useProductos`, para no modificar HU02.
+
+**Cambios en historias anteriores:** `App.test.jsx` simula la nueva función de API (por defecto sin alertas) para que las pruebas existentes no hagan peticiones reales. No se modificó ninguna prueba ni componente de HU01 a HU04.
+
+**Verificación:**
+- Backend: 81 de 81 (productos 38, venta 20, reposición 19, stock bajo 4).
+- Frontend: 103 de 103 (App 10, ProductForm 20, ProductList 23, SaleForm 16, RestockForm 16, LowStockList 3, api 15), sin advertencias `act(...)`.
+- Verificación de que las pruebas detectan errores: con `$lt` (estrictamente menor) en lugar de `$lte` fallan 2 pruebas del backend; si `App` no recarga el stock bajo, falla la prueba de HU05 de `App`. Los archivos se restauraron idénticos.
+- `npm run lint` y `npm run build`: sin errores.

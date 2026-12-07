@@ -92,4 +92,21 @@ async function reponerStock(id, cantidad) {
   return producto;
 }
 
-module.exports = { crearProducto, listarProductos, registrarVenta, reponerStock };
+/**
+ * HU05: devuelve los productos con stock bajo (stock <= stockMinimo),
+ * ordenados alfabéticamente por nombre igual que el listado general.
+ *
+ * El filtro lo hace MongoDB: solo viajan al servidor (y al cliente) los
+ * productos que cumplen la condición, no el catálogo completo.
+ *
+ * Se usa $expr porque la condición compara DOS CAMPOS del mismo documento
+ * (stock contra stockMinimo). Un filtro común como { stock: { $lte: 5 } }
+ * solo puede comparar un campo con un valor fijo.
+ */
+async function listarStockBajo() {
+  return Product.find({ $expr: { $lte: ['$stock', '$stockMinimo'] } })
+    .collation({ locale: 'es' })
+    .sort({ nombre: 1 });
+}
+
+module.exports = { crearProducto, listarProductos, registrarVenta, reponerStock, listarStockBajo };

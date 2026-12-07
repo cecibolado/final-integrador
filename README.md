@@ -12,7 +12,7 @@ Trabajo integrador académico desarrollado de forma incremental con asistencia d
 | HU02 | Consultar productos | Implementado (backend y frontend) |
 | HU03 | Registrar una venta | Implementado (backend y frontend) |
 | HU04 | Reponer stock | Implementado (backend y frontend) |
-| HU05 | Consultar productos con stock bajo | Pendiente |
+| HU05 | Consultar productos con stock bajo | Implementado (backend y frontend) |
 
 ## Tecnologías
 
@@ -135,12 +135,14 @@ npx vitest run      # una sola ejecución
 | `backend/tests/integration/productos.test.js` | HU01 `POST /api/productos` (32, incluidas 3 de regresión por índices) y HU02 `GET /api/productos` (6): 38 pruebas |
 | `backend/tests/integration/venta.test.js` | HU03 `POST /api/productos/:id/venta`: casos válidos, 400, 404, 409 y ventas simultáneas (20 pruebas) |
 | `backend/tests/integration/reposicion.test.js` | HU04 `POST /api/productos/:id/reposicion`: casos válidos, 400, 404 y reposiciones simultáneas (19 pruebas) |
+| `backend/tests/integration/stockBajo.test.js` | HU05 `GET /api/productos/stock-bajo`: criterio `stock <= stockMinimo`, array vacío, actualización tras venta y reposición, y error 500 (4 pruebas) |
 | `frontend/src/components/ProductForm.test.jsx` | HU01: formulario de registro (20 pruebas) |
 | `frontend/src/components/ProductList.test.jsx` | HU02: estados del listado (9), HU03: acción «Vender» (7) y HU04: acción «Reponer stock» (7): 23 pruebas |
 | `frontend/src/components/SaleForm.test.jsx` | HU03: formulario de venta (16 pruebas) |
 | `frontend/src/components/RestockForm.test.jsx` | HU04: formulario de reposición (16 pruebas) |
+| `frontend/src/components/LowStockList.test.jsx` | HU05: sección de stock bajo con datos, sin alertas y con error (3 pruebas) |
 | `frontend/src/services/api.test.js` | Capa de API: respuestas, errores 4xx/5xx y falta de conexión (15 pruebas) |
-| `frontend/src/App.test.jsx` | Integración: carga inicial, error, actualización tras registrar, vender y reponer (9 pruebas) |
+| `frontend/src/App.test.jsx` | Integración: carga inicial, error, actualización tras registrar, vender y reponer, y actualización del stock bajo tras una venta (10 pruebas) |
 
 La primera ejecución de las pruebas del backend descarga MongoDB (~780 MB comprimido, ~75 MB una vez instalado) y lo guarda en `backend/node_modules/.cache`. Las ejecuciones siguientes no vuelven a descargarlo.
 

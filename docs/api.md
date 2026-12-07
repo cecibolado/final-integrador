@@ -42,9 +42,9 @@ El campo interno `__v` (control de versiones de Mongoose) se guarda en la base d
 | HU02 | GET | `/api/productos` | Implementado |
 | HU03 | POST | `/api/productos/:id/venta` | Implementado |
 | HU04 | POST | `/api/productos/:id/reposicion` | Implementado |
-| HU05 | GET | `/api/productos/stock-bajo` | Pendiente |
+| HU05 | GET | `/api/productos/stock-bajo` | Implementado |
 
-El detalle de cada endpoint (body, respuestas y ejemplos) se documenta al implementar cada historia de usuario.
+El detalle de cada endpoint (body, respuestas y ejemplos) se documenta a continuación.
 
 ---
 
@@ -266,3 +266,52 @@ Product.findByIdAndUpdate(id, { $inc: { stock: cantidad } })
 ```
 
 Si varias reposiciones (o ventas) llegan al mismo tiempo, todas se aplican sobre el valor real y ninguna se pierde.
+
+---
+
+### GET `/api/productos/stock-bajo`: Consultar productos con stock bajo (HU05)
+
+Devuelve los productos cuyo stock actual es **menor o igual** a su stock mínimo (`stock <= stockMinimo`).
+
+**Body:** no recibe.
+
+**Orden:** alfabético por `nombre`, igual que `GET /api/productos`.
+
+**Filtrado en la base de datos:** la condición la evalúa MongoDB, por lo que solo se envían los productos con stock bajo (no el catálogo completo):
+
+```js
+Product.find({ $expr: { $lte: ['$stock', '$stockMinimo'] } })
+```
+
+Se usa `$expr` porque la condición compara dos campos del mismo producto entre sí.
+
+**Respuesta exitosa: `200 OK`**
+
+```json
+[
+  {
+    "_id": "6b15f65b1e3b68c578865a8e",
+    "nombre": "Azúcar",
+    "precio": 900.5,
+    "stock": 0,
+    "stockMinimo": 5
+  },
+  {
+    "_id": "6b15f65b1e3b68c578865a8f",
+    "nombre": "Café",
+    "precio": 4200,
+    "stock": 3,
+    "stockMinimo": 3
+  }
+]
+```
+
+En el ejemplo, «Café» aparece porque su stock es igual al mínimo. Si ningún producto tiene stock bajo, responde `200` con un array vacío: `[]`.
+
+**Errores: `500 Internal Server Error`**
+
+```json
+{ "error": "Error interno del servidor" }
+```
+
+**Ruta:** `/stock-bajo` se declara antes que las rutas con `:id`, para que "stock-bajo" nunca se interprete como el id de un producto.

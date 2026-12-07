@@ -96,3 +96,12 @@ export function reponerStock(id, cantidad) {
     body: JSON.stringify({ cantidad }),
   });
 }
+
+/**
+ * HU05: obtiene los productos con stock bajo (stock <= stockMinimo).
+ * El filtrado lo hace el backend; aquí solo se recibe el resultado.
+ * @returns {Promise<object[]>} array de productos (vacío si no hay alertas)
+ */
+export function obtenerProductosStockBajo() {
+  return request('/productos/stock-bajo');
+}

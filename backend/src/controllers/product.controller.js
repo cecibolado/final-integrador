@@ -48,4 +48,15 @@ async function reponer(req, res) {
   res.status(200).json(producto);
 }
 
-module.exports = { crear, listar, vender, reponer };
+/**
+ * GET /api/productos/stock-bajo
+ *
+ * Responde 200 con los productos cuyo stock es menor o igual al stock
+ * mínimo (array vacío si no hay ninguno). Un fallo de la base responde 500.
+ */
+async function listarStockBajo(req, res) {
+  const productos = await productService.listarStockBajo();
+  res.status(200).json(productos);
+}
+
+module.exports = { crear, listar, vender, reponer, listarStockBajo };
